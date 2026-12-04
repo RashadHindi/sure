@@ -9,15 +9,18 @@ module Zakat
   HAWL_LOOKBACK_DAYS = HAWL_DAYS + 46
 
   # The inputs only the user can give. ZakatProfile answers the same methods.
+  # Gold and silver prices are optional: without them the market prices
+  # stored by Sure's exchange-rate provider are used.
   Settings = Data.define(
     :zakat_date,
     :gold_price_per_gram,
     :silver_price_per_gram,
     :metal_price_currency,
+    :metal_price_date,
     :interest_category_id
   ) do
     def initialize(zakat_date: nil, gold_price_per_gram: nil, silver_price_per_gram: nil,
-                   metal_price_currency: nil, interest_category_id: nil)
+                   metal_price_currency: nil, metal_price_date: nil, interest_category_id: nil)
       super
     end
   end
