@@ -1,0 +1,11 @@
+<%# locals: (result:) %>
+<%= render DS::Card.new(class: "gap-3") do %>
+  <p class="text-sm text-secondary"><%= t("zakat.status.below_nisab.label") %></p>
+  <p class="text-3xl font-semibold text-primary"><%= t("zakat.status.below_nisab.headline") %></p>
+  <p class="text-sm text-primary privacy-sensitive">
+    <%= t("zakat.status.below_nisab.body",
+          zakatable: zakat_money(result.zakatable_total),
+          nisab: zakat_money(result.nisab.amount)) %>
+  </p>
+  <p class="text-sm text-secondary"><%= t("zakat.status.zakat_day", date: format_date(result.zakat_date, :long)) %></p>
+<% end %>

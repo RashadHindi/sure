@@ -1,0 +1,103 @@
+---
+ar:
+  zakat:
+    show:
+      title: الزكاة
+      subtitle: ما عليك من زكاة هذا العام الهجري، وكيف حُسبت، وما الذي لم يُحتسب.
+      settings: الإعدادات
+    not_available: "—"
+    warnings_heading: أمور تحتاج إلى مراجعة
+    status:
+      zakat_day: "يوم الزكاة: %{date}"
+      next_zakat_day: "يوم الزكاة القادم: %{date}"
+      due:
+        label: الزكاة الواجبة
+      below_nisab:
+        label: لا زكاة واجبة
+        headline: دون النصاب
+        body: أموالك الزكوية (%{zakatable}) دون النصاب (%{nisab})، فلا تجب عليك الزكاة.
+      not_configured:
+        label: لم يكتمل الإعداد
+        headline: يلزم سعر الذهب
+        body: النصاب هو قيمة %{grams} غرامًا من الذهب عيار 24. لا يوجد سعر ذهب محفوظ بعد، فلا يمكن معرفة إن كانت الزكاة واجبة.
+        action: أدخل سعر الذهب
+    summary:
+      title: كيف حُسبت
+      zakatable: الأموال الزكوية
+      interest_excluded: الفوائد البنكية المستبعدة
+      minus: "− %{amount}"
+      nisab: النصاب (%{grams} غرامًا من الذهب عيار 24)
+      nisab_price: "%{price} للغرام · %{source} · %{date}"
+      rate: النسبة
+      zakat_due: الزكاة الواجبة
+    purify:
+      title: "فوائد يجب التخلص منها: %{amount}"
+      body: الفوائد البنكية ليست من مالك، فلا تُحتسب في الزكاة. تصدّق بها كلها، وهذا منفصل عن زكاتك.
+    kinds:
+      included: محتسب
+      excluded: غير محتسب
+      unsupported: غير مدعوم بعد
+      info: للعلم
+    categories:
+      cash: نقد
+      gold_silver: ذهب أو فضة مدّخرة
+      jewelry_worn: حُلي مستعمل
+      jewelry_excess: حُلي زائد عن الحاجة
+      gems: أحجار كريمة
+      trade_goods: عروض تجارة
+      home: منزلي
+      property_for_sale: عقار معروض للبيع
+      rental_property: عقار مؤجَّر
+      land_savings: أرض مدّخرة
+      personal_use: استعمال شخصي
+      unsupported: غير مدعوم
+      excluded: مستبعد
+      debt: دَين
+      unclassified: يحتاج إلى تصنيف
+    metal_price: "%{price} للغرام · %{date}"
+    price_sources:
+      market: سعر السوق
+      manual: سعرك
+    line:
+      rule_badge_title: القاعدة التي حكمت هذا البند
+      counted: "المحتسب: %{amount}"
+      why: لماذا؟
+      source: "المصدر: %{title} — %{reference}"
+      source_link: اقرأ المصدر
+      source_pending: مصدر هذه القاعدة قيد الإضافة.
+    footer:
+      rules: "النصاب %{grams} غرامًا من الذهب عيار 24 · العام الهجري (%{days} يومًا) · %{rate} · قول الجمهور"
+  zakat_profiles:
+    edit:
+      title: إعدادات الزكاة
+      subtitle: ما لا يستطيع Sure معرفته وحده فقط. أما الباقي فيُؤخذ من حساباتك.
+      silver_title: سعر الفضة
+      silver_hint: لا يلزم إلا إذا كنت تملك فضة.
+      manual_currency: عملة أسعارك
+      manual_date: تاريخ أسعارك
+      manual_date_hint: اليوم الذي اطّلعت فيه على السعر. اتركه فارغًا لاستخدام يوم زكاتك.
+      interest_title: الفوائد البنكية
+      interest_label: فئة الفوائد
+      interest_none: لا توجد فئة للفوائد
+      interest_hint: تُستبعد الفوائد في هذه الفئة من مالك، وتُعرض منفصلة كمبلغ يجب التصدق به.
+      cancel: إلغاء
+      save: حفظ
+    update:
+      saved: حُفظت إعدادات الزكاة.
+    zakat_day:
+      title: يوم الزكاة
+      label: يوم زكاتك
+      hint: اختر يومًا في كل عام هجري؛ نحسب ما تملكه في ذلك اليوم.
+      suggested_title: اقتراح من Sure
+      suggested_because: بلغ مالك النصاب في %{date}، فيوم زكاتك هو ذلك اليوم من كل عام هجري بعده.
+      suggested_confirm: احفظ لتأكيده، أو اختر يومًا آخر.
+    metal_price:
+      market_label: سعر السوق
+      market_missing: لا يوجد سعر سوق محفوظ بعد
+      use_own: استخدم سعري الخاص
+      gold:
+        title: سعر الذهب (عيار 24)
+        own_label: سعرك لغرام الذهب عيار 24
+      silver:
+        title: سعر الفضة (الخالصة)
+        own_label: سعرك لغرام الفضة الخالصة

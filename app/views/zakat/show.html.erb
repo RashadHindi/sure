@@ -1,0 +1,25 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header class="flex items-start justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".settings"), icon: "settings-2", variant: :secondary, href: edit_zakat_profile_path) %>
+  </header>
+
+  <%= render "zakat/status/#{@result.status}", result: @result %>
+
+  <% if @result.warnings.any? %>
+    <%= render "zakat/warnings", warnings: @result.warnings %>
+  <% end %>
+
+  <%= render "zakat/summary", result: @result %>
+
+  <% if @result.interest_to_purify.positive? %>
+    <%= render "zakat/purify", amount: @result.interest_to_purify %>
+  <% end %>
+
+  <%= render "zakat/breakdown", result: @result %>
+
+  <%= render "zakat/rules_footer" %>
+</div>

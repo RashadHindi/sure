@@ -1,0 +1,39 @@
+<%# locals: (line:) %>
+<% source = zakat_source(line.rule_id) %>
+<div class="px-4 py-3 space-y-1">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <p class="text-sm font-medium text-primary break-words"><%= line.account_name %></p>
+      <div class="flex flex-wrap items-center gap-2 mt-0.5">
+        <span class="text-xs text-secondary"><%= zakat_category_label(line) %></span>
+        <%= render DS::Pill.new(label: line.rule_id, tone: zakat_kind_tone(line.kind), title: t("zakat.line.rule_badge_title")) %>
+      </div>
+    </div>
+    <div class="shrink-0 text-end privacy-sensitive">
+      <p class="text-sm text-primary tabular-nums"><%= zakat_money(line.value) %></p>
+      <p class="text-xs text-secondary tabular-nums"><%= t("zakat.line.counted", amount: zakat_money(line.included_amount)) %></p>
+    </div>
+  </div>
+
+  <%= render DS::Disclosure.new(variant: :inline, body_class: "mt-1") do |disclosure| %>
+    <% disclosure.with_summary_content do %>
+      <span class="inline-flex items-center gap-1 text-xs text-secondary">
+        <%= disclosure_chevron %>
+        <%= t("zakat.line.why") %>
+      </span>
+    <% end %>
+    <%= render DS::Note.new do %>
+      <p class="text-primary"><%= line.explanation %></p>
+      <% if source %>
+        <p>
+          <%= t("zakat.line.source", title: source[:title], reference: source[:reference]) %>
+          <% if source[:url].present? %>
+            <%= render DS::Link.new(text: t("zakat.line.source_link"), href: source[:url], variant: :default, target: "_blank") %>
+          <% end %>
+        </p>
+      <% else %>
+        <p><%= t("zakat.line.source_pending") %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

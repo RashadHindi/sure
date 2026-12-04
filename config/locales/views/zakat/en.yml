@@ -1,0 +1,103 @@
+---
+en:
+  zakat:
+    show:
+      title: Zakat
+      subtitle: What you owe this Hijri year, how it was worked out, and what was left out.
+      settings: Settings
+    not_available: "—"
+    warnings_heading: Things to check
+    status:
+      zakat_day: "Zakat day: %{date}"
+      next_zakat_day: "Next Zakat day: %{date}"
+      due:
+        label: Zakat due
+      below_nisab:
+        label: No Zakat due
+        headline: Below the nisab
+        body: Your zakatable wealth (%{zakatable}) is below the nisab (%{nisab}), so no Zakat is due.
+      not_configured:
+        label: Not set up yet
+        headline: Gold price needed
+        body: The nisab is the value of %{grams} g of 24k gold. Sure has no gold price stored yet, so it cannot tell whether Zakat is due.
+        action: Enter a gold price
+    summary:
+      title: How it was worked out
+      zakatable: Zakatable wealth
+      interest_excluded: Bank interest taken out
+      minus: "− %{amount}"
+      nisab: Nisab (%{grams} g of 24k gold)
+      nisab_price: "%{price} per gram · %{source} · %{date}"
+      rate: Rate
+      zakat_due: Zakat due
+    purify:
+      title: "Interest to give away: %{amount}"
+      body: Bank interest is not part of your wealth, so it is not counted for Zakat. Give all of it to charity. This is separate from your Zakat.
+    kinds:
+      included: Counted
+      excluded: Not counted
+      unsupported: Not supported yet
+      info: For your information
+    categories:
+      cash: Cash
+      gold_silver: Saved gold/silver
+      jewelry_worn: Worn jewelry
+      jewelry_excess: Excess jewelry
+      gems: Gems
+      trade_goods: Trade goods
+      home: My home
+      property_for_sale: Property for sale
+      rental_property: Rental property
+      land_savings: Land kept as savings
+      personal_use: Personal use
+      unsupported: Unsupported
+      excluded: Excluded
+      debt: Debt
+      unclassified: Needs a category
+    metal_price: "%{price} per gram · %{date}"
+    price_sources:
+      market: Market
+      manual: Your price
+    line:
+      rule_badge_title: The rule that decided this line
+      counted: "Counted: %{amount}"
+      why: Why?
+      source: "Source: %{title} — %{reference}"
+      source_link: Read the source
+      source_pending: The source for this rule is being added.
+    footer:
+      rules: "Nisab %{grams} g of 24k gold · Hijri year (%{days} days) · %{rate} · Majority view"
+  zakat_profiles:
+    edit:
+      title: Zakat settings
+      subtitle: Only what Sure cannot know on its own. Everything else comes from your accounts.
+      silver_title: Silver price
+      silver_hint: Only needed if you own silver.
+      manual_currency: Currency of your prices
+      manual_date: Date of your prices
+      manual_date_hint: The day you checked the price. Leave empty to use your Zakat day.
+      interest_title: Bank interest
+      interest_label: Interest category
+      interest_none: No interest category
+      interest_hint: Interest in this category is removed from your wealth and shown separately as an amount to give to charity.
+      cancel: Cancel
+      save: Save
+    update:
+      saved: Zakat settings saved.
+    zakat_day:
+      title: Zakat day
+      label: Your Zakat day
+      hint: Pick a day each Hijri year; we count what you own on that day.
+      suggested_title: Suggested by Sure
+      suggested_because: Your wealth reached the nisab on %{date}, so your Zakat day falls on that day of every Hijri year after it.
+      suggested_confirm: Save to confirm it, or pick another day.
+    metal_price:
+      market_label: Market price
+      market_missing: No market price stored yet
+      use_own: Use my own price
+      gold:
+        title: Gold price (24k)
+        own_label: Your price per gram of 24k gold
+      silver:
+        title: Silver price (pure)
+        own_label: Your price per gram of pure silver

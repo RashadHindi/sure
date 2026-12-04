@@ -1,0 +1,8 @@
+<%# locals: (result:) %>
+<%# :not_configured means no gold price is known, so the nisab cannot be set. %>
+<%= render DS::Card.new(class: "gap-3 items-start") do %>
+  <p class="text-sm text-secondary"><%= t("zakat.status.not_configured.label") %></p>
+  <p class="text-3xl font-semibold text-primary"><%= t("zakat.status.not_configured.headline") %></p>
+  <p class="text-sm text-primary"><%= t("zakat.status.not_configured.body", grams: result.nisab.grams) %></p>
+  <%= render DS::Link.new(text: t("zakat.status.not_configured.action"), variant: :primary, href: edit_zakat_profile_path) %>
+<% end %>

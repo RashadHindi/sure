@@ -1,0 +1,6 @@
+<%# locals: (warnings:) %>
+<section class="space-y-2" aria-label="<%= t("zakat.warnings_heading") %>">
+  <% warnings.each do |warning| %>
+    <%= render DS::Alert.new(message: warning.message, variant: :warning) %>
+  <% end %>
+</section>

@@ -1,0 +1,39 @@
+<%# locals: (result:) %>
+<%# The calculation in the order it happens: wealth, minus interest, against
+    the nisab, times the rate. %>
+<%= render DS::Card.new(class: "gap-3") do %>
+  <h2 class="text-base font-medium text-primary"><%= t("zakat.summary.title") %></h2>
+  <dl class="space-y-2">
+    <%= render DS::DetailRow.new(label: t("zakat.summary.zakatable"), value: zakat_money(result.zakatable_total), value_class: "privacy-sensitive") %>
+
+    <% if result.interest_excluded.positive? %>
+      <%= render DS::DetailRow.new(label: t("zakat.summary.interest_excluded"),
+                                   value: t("zakat.summary.minus", amount: zakat_money(result.interest_excluded)),
+                                   value_class: "privacy-sensitive") %>
+    <% end %>
+
+    <%= render DS::DetailRow.new(label: t("zakat.summary.nisab", grams: result.nisab.grams)) do |row| %>
+      <% row.with_value do %>
+        <span class="privacy-sensitive"><%= zakat_money(result.nisab.amount) %></span>
+        <% if result.nisab.configured? %>
+          <span class="block text-xs text-secondary">
+            <%= t("zakat.summary.nisab_price",
+                  price: zakat_money(result.nisab.price_per_gram),
+                  source: zakat_price_source_label(result.nisab.price_source),
+                  date: format_date(result.nisab.price_date)) %>
+          </span>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= render DS::DetailRow.new(label: t("zakat.summary.rate"), value: zakat_rate(result.rate)) %>
+  </dl>
+
+  <div class="border-t border-primary pt-3">
+    <%= render DS::DetailRow.new(label: t("zakat.summary.zakat_due"), align: :center) do |row| %>
+      <% row.with_value do %>
+        <span class="text-lg font-semibold text-primary privacy-sensitive"><%= zakat_money(result.zakat_due) %></span>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

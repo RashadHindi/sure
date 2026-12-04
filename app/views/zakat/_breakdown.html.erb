@@ -1,0 +1,8 @@
+<%# locals: (result:) %>
+<div class="space-y-4">
+  <% zakat_breakdown_groups(result).each do |kind, lines| %>
+    <%= render DS::Section.new(title: zakat_kind_title(kind), count: lines.size) do %>
+      <%= render partial: "zakat/line", collection: lines, as: :line %>
+    <% end %>
+  <% end %>
+</div>

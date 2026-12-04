@@ -1,0 +1,9 @@
+<%# locals: (result:) %>
+<%= render DS::Card.new(class: "gap-3") do %>
+  <p class="text-sm text-secondary"><%= t("zakat.status.due.label") %></p>
+  <p class="text-3xl font-semibold text-primary privacy-sensitive"><%= zakat_money(result.zakat_due) %></p>
+  <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-secondary">
+    <p><%= t("zakat.status.zakat_day", date: format_date(result.zakat_date, :long)) %></p>
+    <p><%= t("zakat.status.next_zakat_day", date: format_date(result.next_zakat_date, :long)) %></p>
+  </div>
+<% end %>

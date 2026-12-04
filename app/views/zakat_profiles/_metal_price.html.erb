@@ -1,0 +1,36 @@
+<%# locals: (f:, metal:, market_price:, manual:) %>
+<%# The market price is always shown, so a user with their own price can still
+    compare. The own-price field is revealed by the switch with CSS only
+    (group-has on the form), the same way onboarding reveals its panels. %>
+<% switch_id = "zakat_manual_#{metal}" %>
+<%= render DS::Card.new(class: "gap-3") do %>
+  <h2 class="text-base font-medium text-primary"><%= t("zakat_profiles.metal_price.#{metal}.title") %></h2>
+
+  <dl>
+    <%= render DS::DetailRow.new(label: t("zakat_profiles.metal_price.market_label")) do |row| %>
+      <% row.with_value do %>
+        <% if market_price %>
+          <span class="inline-flex items-center gap-2">
+            <%= zakat_metal_price(market_price) %>
+            <%= render DS::Pill.new(label: zakat_price_source_label(:market), tone: :neutral) %>
+          </span>
+        <% else %>
+          <span class="text-secondary"><%= t("zakat_profiles.metal_price.market_missing") %></span>
+        <% end %>
+      <% end %>
+    <% end %>
+  </dl>
+
+  <div class="flex items-center justify-between gap-3">
+    <label for="<%= switch_id %>" class="text-sm text-primary"><%= t("zakat_profiles.metal_price.use_own") %></label>
+    <%= render DS::Toggle.new(id: switch_id, name: "zakat_profile[use_manual_#{metal}_price]", checked: manual) %>
+  </div>
+
+  <div class="<%= zakat_own_price_reveal_class(metal) %>">
+    <%= f.money_field :"#{metal}_price_per_gram",
+                      label: t("zakat_profiles.metal_price.#{metal}.own_label"),
+                      hide_currency: true,
+                      currency_value_override: f.object.metal_price_currency.presence || Current.family.currency,
+                      min: 0 %>
+  </div>
+<% end %>

@@ -1,0 +1,6 @@
+<%# locals: (amount:) %>
+<%# Kept apart from the Zakat amount on purpose: interest is not wealth, and
+    giving it away does not count as Zakat. %>
+<%= render DS::Alert.new(title: t("zakat.purify.title", amount: zakat_money(amount)), variant: :info) do %>
+  <p><%= t("zakat.purify.body") %></p>
+<% end %>

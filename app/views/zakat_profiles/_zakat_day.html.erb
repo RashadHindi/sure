@@ -1,0 +1,20 @@
+<%# locals: (f:, suggested_date:, reached_nisab_on:) %>
+<%# Sure suggests the day; saving the form is the user's confirmation. The
+    suggestion only fills the field while no day is saved. %>
+<%= render DS::Card.new(class: "gap-3") do %>
+  <h2 class="text-base font-medium text-primary"><%= t("zakat_profiles.zakat_day.title") %></h2>
+
+  <% if suggested_date %>
+    <%= render DS::Note.new(title: t("zakat_profiles.zakat_day.suggested_title")) do %>
+      <% if reached_nisab_on %>
+        <p><%= t("zakat_profiles.zakat_day.suggested_because", date: format_date(reached_nisab_on, :long)) %></p>
+      <% end %>
+      <p><%= t("zakat_profiles.zakat_day.suggested_confirm") %></p>
+    <% end %>
+  <% end %>
+
+  <%= f.date_field :zakat_date,
+                   value: f.object.zakat_date || suggested_date,
+                   label: t("zakat_profiles.zakat_day.label"),
+                   help_text: t("zakat_profiles.zakat_day.hint") %>
+<% end %>

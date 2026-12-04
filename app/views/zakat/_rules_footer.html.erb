@@ -1,0 +1,10 @@
+<%# The figures come from the engine's constants so this line cannot drift
+    from the calculation. The docs link arrives once docs/zakat.md exists. %>
+<footer class="text-xs text-secondary">
+  <p>
+    <%= t("zakat.footer.rules",
+          grams: Zakat::NISAB_GOLD_GRAMS,
+          days: Zakat::HAWL_DAYS,
+          rate: zakat_rate(Zakat::RATE)) %>
+  </p>
+</footer>
