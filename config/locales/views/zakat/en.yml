@@ -1,0 +1,152 @@
+---
+en:
+  breadcrumbs:
+    zakat: Zakat
+  zakat:
+    show:
+      title: Zakat
+      subtitle: Your expected zakat, calculated from your accounts' daily balances, with every rule and source shown.
+      year_basis: Zakat year
+    profile:
+      saved: Zakat settings saved.
+    accounts:
+      saved: Updated how %{name} counts toward zakat.
+      title: How each account counts
+      subtitle: We pick a default for each account from its type and name. Change it if it doesn't match how you hold that asset.
+      treatment_for: Zakat treatment for %{name}
+      zakatable_percent: Zakatable share of the companies' assets
+      annual_due: Instalments due in the next 12 months (%{currency})
+      debtor_can_pay: The debtor can and will pay me back
+      received_amount: Amount received
+      record_receipt: Record repayment
+      receipt_line: Repayment of doubtful debt from %{name} on %{date} (one year of zakat)
+      remove: Remove
+      counted: counted
+      deducted: deducted
+      not_counted: not counted
+    receipts:
+      saved: Repayment recorded. One year of zakat is now added for it.
+      removed: Repayment removed.
+    year_basis:
+      lunar: Lunar (Hijri) year, 2.5%
+      solar: Solar (Gregorian) year, 2.577%
+    methodologies:
+      general:
+        short: General method
+        description: >-
+          For people who follow no specific school. Uses the resolutions of the International Islamic Fiqh
+          Academy (IIFA) where they exist, the majority (jumhur) view where the schools differ, al-Qaradawi's
+          gold nisab, and the AAOIFI standard for debts.
+    summary:
+      wealth: Zakatable wealth today
+      assets_minus_debts: "%{assets} counted assets − %{debts} deductible debts"
+      nisab: "Nisab: %{value} (%{grams} g of gold)"
+      gold_price: "Gold: %{price} per gram, as of %{date}"
+      above_nisab: Above nisab
+      below_nisab: Below nisab, no zakat due
+      no_price: Gold price unavailable
+      hawl: Zakat year (hawl)
+      started: Started %{date}
+      due_on: Zakat due %{date}
+      days_left:
+        one: 1 day left
+        other: "%{count} days left"
+      no_hawl: Your wealth is below nisab, so no zakat year is running. It starts on the first day your wealth reaches nisab.
+      last_reset: Your zakat year last restarted on %{date}, when your wealth fell below nisab.
+      projected: Expected zakat on your next zakat date
+      projected_formula: "%{rate} × %{wealth}, if your wealth stays at today's level"
+      receipts: Includes %{amount} on repaid doubtful debts.
+      last_due: "Zakat became due on %{date}: %{amount}"
+      last_due_detail: "On wealth of %{wealth} (nisab that day %{nisab})."
+    chart:
+      title: Wealth against nisab
+      subtitle: Your net zakatable wealth each day for the last two zakat years, against the nisab on that day's gold price.
+      wealth: Zakatable wealth
+      nisab: Nisab
+      reset: Zakat year restarted
+      due: Zakat due
+      aria: Chart of zakatable wealth against nisab over time
+    monthly:
+      title: Monthly breakdown
+      subtitle: An estimate of what you would owe if your zakat date fell at the end of each month (%{rate} of that day's wealth, when above nisab).
+      month: Month
+      wealth: Zakatable wealth
+      nisab: Nisab
+      estimate: Estimated zakat
+      below: Below nisab
+    rules:
+      title: How we calculated this
+      step_nisab: Nisab is the value of %{grams} g of gold, priced daily from Yahoo Finance (COMEX gold).
+      step_hawl: A zakat year (hawl) is %{days} days. It starts on the first day your net zakatable wealth reaches nisab, and restarts if it falls below nisab on any day.
+      step_one_date: On your zakat date, zakat is due on all zakatable wealth you hold that day, including money gained during the year. Paying on newer money early is allowed.
+      step_debts: Debts due now (credit cards, short-term debts) are deducted in full. For long-term loans, only the instalments due in the next 12 months are deducted.
+      step_rate: Zakat is %{rate} of your net zakatable wealth.
+      limits_title: What this does not cover
+      limits:
+        - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+        - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
+        - Gold priced in karats. Investment gold accounts are counted at the value you record in Sure.
+        - Each member's zakat is personal. Accounts shared with you count only if they're included in your finances; mark accounts that aren't yours as "Not mine".
+        - Zakat already paid is not tracked yet.
+        - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+      disclaimer: This is an estimate to help you prepare. For your own situation, ask a qualified scholar.
+    treatments:
+      cash:
+        label: Cash and bank balance
+        rule: Counted in full. Paper money takes the ruling of gold and silver.
+      crypto:
+        label: Cryptocurrency
+        rule: Counted in full at market value. There is no binding ruling on crypto yet; this treats it like cash.
+      shares_trading:
+        label: Shares held for trading
+        rule: Counted in full at market value, like trade goods.
+      shares_long_term:
+        label: Shares held long term
+        rule: Only your share of the companies' zakatable assets counts. Enter that percentage; until you do, the full value is counted as a precaution.
+      trade_goods:
+        label: Held for sale (trade goods)
+        rule: Counted in full at market value.
+      gold_investment:
+        label: Gold or silver held as savings
+        rule: Counted in full. Gold and silver kept as savings or investment are zakatable.
+      personal_jewelry:
+        label: Jewelry for personal use
+        rule: Not counted. Permissible jewelry worn for personal use is exempt in the majority view.
+      personal_jewelry_zakatable:
+        label: Jewelry for personal use
+        rule: Counted in full under this school.
+      receivable:
+        label: Money owed to me
+        rule: Counted every year if the debtor can and will pay. If not, it isn't counted until repaid, and then one year of zakat is due.
+      retirement_locked:
+        label: Retirement or pension (no access)
+        rule: Not counted while you can't access it. It becomes zakatable once paid out to you.
+      rental_property:
+        label: Rental property
+        rule: The property itself isn't counted. Rent you keep is counted through your cash accounts.
+      personal_use:
+        label: Personal use (home, car, belongings)
+        rule: Not counted. Things kept for personal use are exempt.
+      not_mine:
+        label: Not mine
+        rule: Not counted. This account belongs to someone else.
+      debt_current:
+        label: Debt due now
+        rule: Deducted in full from your zakatable wealth.
+      debt_long_term:
+        label: Long-term loan
+        rule: Only the instalments due in the next 12 months are deducted.
+      debt_ignored:
+        label: Don't deduct
+        rule: Not deducted.
+    notes:
+      default_treatment: Default chosen from the account type and name.
+      long_term_percent_missing: Enter the zakatable percentage. Until then the full value is counted.
+      instalments_missing: Enter the instalments due in the next 12 months. Until then nothing is deducted.
+      doubtful_debt: Not counted until repaid. Record repayments below.
+      no_ruling: No binding scholarly ruling exists for cryptocurrency yet.
+      missing_rate: No exchange rate for this currency, so it isn't counted.
+    warnings:
+      no_gold_price: We couldn't get the gold price, so we can't check nisab yet. Try again later.
+      missing_rate: "We couldn't find an exchange rate for %{value}. Accounts in that currency aren't counted."
+      limited_history: "Your records start on %{value}, and your wealth was already above nisab then. Your zakat year may have started earlier than shown."

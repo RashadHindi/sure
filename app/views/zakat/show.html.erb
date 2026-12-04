@@ -1,0 +1,27 @@
+<% currency = @result.currency %>
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+        <%= render DS::Pill.new(label: t("zakat.methodologies.#{@result.rules.key}.short"), tone: :green, size: :md) %>
+      </div>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= form_with model: @profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex items-center gap-2 text-sm" do |f| %>
+      <%= f.label :year_basis, t(".year_basis"), class: "text-secondary" %>
+      <%= f.select :year_basis, Zakat::Methodology::YEARS.keys.map { |k| [ t("zakat.year_basis.#{k}"), k ] }, {},
+            class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+    <% end %>
+  </header>
+
+  <% @result.warnings.each do |key, arg| %>
+    <%= render DS::Alert.new(variant: :warning, message: t("zakat.warnings.#{key}", value: arg.is_a?(Date) ? format_date(arg) : arg)) %>
+  <% end %>
+
+  <%= render "zakat/summary", result: @result, currency: currency %>
+  <%= render "zakat/chart", result: @result %>
+  <%= render "zakat/monthly", result: @result, currency: currency %>
+  <%= render "zakat/accounts", result: @result, currency: currency, settings: @settings %>
+  <%= render "zakat/rules", result: @result %>
+</div>
