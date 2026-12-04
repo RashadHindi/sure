@@ -26,7 +26,7 @@ en:
       missing-exchange-rate: "No exchange rate is stored for this currency, so this account is left out."
       by_weight: "%{weight} g at %{karat}k is %{pure} g of pure metal, at %{price} per gram."
     warnings:
-      missing_gold_price: "Enter today's price of 24k gold per gram to calculate the nisab."
+      missing_gold_price: "No gold price is stored yet. Refresh market prices, or enter the price of 24k gold per gram."
       missing_exchange_rate: "No exchange rate from %{currency} is stored; %{name} is left out."
       unclassified_account: "%{name} needs a Zakat category before it can be counted."
       metal_weight_missing: "%{name} has no weight and purity, so its account balance is used instead."

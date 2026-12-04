@@ -4,6 +4,7 @@ Zakat::Result = Data.define(
   :status,             # :due, :below_nisab or :not_configured
   :currency,
   :zakat_date,
+  :suggested_zakat_date, # one Hijri year after wealth reached the nisab
   :nisab,              # Zakat::Nisab
   :hawl,               # Zakat::Hawl, nil unless the nisab is known
   :zakatable_total,    # Money, after interest is taken out
@@ -60,7 +61,11 @@ Zakat::Result = Data.define(
         status: status,
         currency: currency,
         zakat_date: zakat_date,
-        nisab: Zakat::Nisab.new(amount: status == :not_configured ? nil : money.(nisab_amount), grams: Zakat::NISAB_GOLD_GRAMS, price_per_gram: money.(95), rule_id: Zakat::Rules::NISAB),
+        suggested_zakat_date: zakat_date - 146,
+        nisab: Zakat::Nisab.new(
+          amount: status == :not_configured ? nil : money.(nisab_amount), grams: Zakat::NISAB_GOLD_GRAMS,
+          price_per_gram: money.(95), price_date: zakat_date, price_source: :market, rule_id: Zakat::Rules::NISAB
+        ),
         hawl: Zakat::Hawl.new(reached_nisab_on: zakat_date - 500, days_held: 500, complete: true, history_starts_on: zakat_date - 900, rule_id: Zakat::Rules::HAWL_CHECK),
         zakatable_total: money.(zakatable),
         interest_excluded: money.(interest),

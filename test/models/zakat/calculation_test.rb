@@ -42,6 +42,73 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
     assert_includes warning_codes(result), :missing_gold_price
   end
 
+  # --- Market gold prices ---
+
+  test "the nisab uses the stored market gold price when the user gives none" do
+    store_gold_price(3_110.34768, Date.current) # $100 per gram
+    cash_account("Checking", 9_000)
+    @settings = Zakat::Settings.new(zakat_date: Date.current)
+
+    result = calculate
+
+    assert_in_delta 8_500, result.nisab.amount.amount, 0.01
+    assert_equal :market, result.nisab.price_source
+    assert_equal :due, result.status
+  end
+
+  test "a price the user gives replaces the market price" do
+    store_gold_price(3_110.34768, Date.current)
+    cash_account("Checking", 9_000)
+    @settings = Zakat::Settings.new(zakat_date: Date.current, gold_price_per_gram: 120, metal_price_currency: "USD")
+
+    result = calculate
+
+    assert_equal 10_200, result.nisab.amount.amount
+    assert_equal :manual, result.nisab.price_source
+    assert_equal :below_nisab, result.status
+  end
+
+  test "each past day of the hawl is checked against that day's gold price" do
+    store_gold_price(3_110.34768, 500.days.ago.to_date)              # $100 per gram, nisab $8,500
+    store_gold_price(3_110.34768 * 1.2, 100.days.ago.to_date)        # $120 per gram, nisab $10,200
+    store_gold_price(3_110.34768, 50.days.ago.to_date)               # back to $100
+    cash_account("Savings", 9_000, opened_on: 500.days.ago.to_date)
+    @settings = Zakat::Settings.new(zakat_date: Date.current)
+
+    hawl = calculate.hawl
+
+    assert_equal 50.days.ago.to_date, hawl.reached_nisab_on
+    assert_not hawl.complete?
+  end
+
+  test "gold held by weight alone completes its year" do
+    store_gold_price(3_110.34768, 500.days.ago.to_date)
+    gold = other_asset("Gold coins", 1)
+    classify(gold, "gold_silver", metal: "gold", weight_grams: 100, purity: 1)
+    @settings = Zakat::Settings.new(zakat_date: Date.current)
+
+    result = calculate
+
+    assert_equal :due, result.status
+    assert result.hawl.complete?
+  end
+
+  test "the Zakat day is suggested one Hijri year after wealth reached the nisab" do
+    account = cash_account("Savings", 2_000, opened_on: 500.days.ago.to_date)
+    add_transaction(account, -8_000, 200.days.ago.to_date)
+
+    assert_equal 200.days.ago.to_date + Zakat::HAWL_DAYS, calculate.suggested_zakat_date
+  end
+
+  test "the suggested Zakat day repeats every Hijri year" do
+    cash_account("Savings", 10_000, opened_on: 380.days.ago.to_date)
+
+    result = calculate
+
+    assert_equal 380.days.ago.to_date, result.hawl.reached_nisab_on
+    assert_equal 26.days.ago.to_date, result.suggested_zakat_date
+  end
+
   # --- Combining and currencies ---
 
   test "accounts are added together and other currencies converted at the Zakat day rate" do
@@ -313,6 +380,11 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
 
     def materialize(account)
       Balance::Materializer.new(account, strategy: :forward).materialize_balances
+    end
+
+    # Price of one troy ounce of gold in USD, as the exchange-rate provider stores it.
+    def store_gold_price(per_ounce, date)
+      ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: date, rate: per_ounce)
     end
 
     def line_named(result, name)

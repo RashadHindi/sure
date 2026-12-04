@@ -1,11 +1,13 @@
 # Zakat on what a family (or one member, when a user is given) owns on the
-# Zakat day. Reads Sure's balances, entries and stored exchange rates; never
-# writes and never calls a rate provider, so it is safe to run on a page.
+# Zakat day. Reads Sure's balances, entries and stored exchange rates (gold
+# and silver prices included); never writes and never calls a provider, so it
+# is safe to run on a page.
 #
 #   Zakat::Calculation.new(family:, settings:, account_settings:, user:).result
 #
 # `settings` answers the methods of Zakat::Settings; `account_settings` maps
 # account ids to objects that answer the methods of Zakat::AccountSetting.
+# A gold or silver price in the settings replaces the market price.
 class Zakat::Calculation
   def initialize(family:, settings:, account_settings: {}, user: nil)
     @family = family
@@ -13,6 +15,7 @@ class Zakat::Calculation
     @account_settings = account_settings.transform_keys(&:to_s)
     @user = user
     @warnings = []
+    @holdings_by_weight = []
   end
 
   def result
@@ -20,14 +23,14 @@ class Zakat::Calculation
   end
 
   private
-    attr_reader :family, :settings, :account_settings, :user, :warnings
+    attr_reader :family, :settings, :account_settings, :user, :warnings, :holdings_by_weight
 
     def build_result
       lines = accounts.map { |account| line_for(account) }
       interest = interest_to_purify(lines)
-      cash_total = lines.select { |l| l.included? && l.category == "cash" }.sum(BigDecimal("0")) { |l| l.included_amount.amount }
+      cash_total = sum_included(lines.select { |l| l.category == "cash" })
       interest_excluded = [ interest, cash_total ].min
-      zakatable = lines.select(&:included?).sum(BigDecimal("0")) { |l| l.included_amount.amount } - interest_excluded
+      zakatable = sum_included(lines) - interest_excluded
 
       nisab = build_nisab
       status = if !nisab.configured? then :not_configured
@@ -35,12 +38,13 @@ class Zakat::Calculation
       else :below_nisab
       end
 
-      hawl = nisab.configured? ? build_hawl(lines, nisab.amount.amount) : nil
+      hawl = nisab.configured? ? build_hawl(lines) : nil
 
       Zakat::Result.new(
         status: status,
         currency: currency,
         zakat_date: zakat_date,
+        suggested_zakat_date: suggested_zakat_date(hawl),
         nisab: nisab,
         hawl: hawl,
         zakatable_total: money(zakatable),
@@ -70,18 +74,21 @@ class Zakat::Calculation
       end
     end
 
+    def sum_included(lines)
+      lines.select(&:included?).sum(BigDecimal("0")) { |l| l.included_amount.amount }
+    end
+
     # --- One line per account ---
 
     def line_for(account)
       setting = account_settings[account.id.to_s]
-      classifier = Zakat::AccountClassifier.new(account, setting)
-      category = classifier.category
+      category = Zakat::AccountClassifier.new(account, setting).category
 
       return debt_line(account) if account.classification == "liability"
       return unclassified_line(account) if category.nil?
 
       rule = Zakat::Rules.for(category)
-      value, explanation = value_for(account, category, setting)
+      value, explanation = value_for(account, category, setting, counted: rule[:kind] == :included)
 
       if value.nil?
         warn(:missing_exchange_rate, account, currency: account.currency, name: account.name)
@@ -121,8 +128,9 @@ class Zakat::Calculation
     # --- Values on the Zakat day ---
 
     # [value in the family currency, extra explanation]; value nil when it
-    # cannot be converted.
-    def value_for(account, category, setting)
+    # cannot be converted. Metals with a weight are valued on their pure
+    # weight; the counted ones are remembered for the hawl check.
+    def value_for(account, category, setting, counted:)
       return [ balance_in_currency(account), nil ] unless Zakat::Rules.by_weight?(category)
 
       if setting.nil? || setting.weight_grams.blank? || setting.purity.blank? || setting.metal.blank?
@@ -137,15 +145,16 @@ class Zakat::Calculation
       end
 
       pure_grams = setting.weight_grams.to_d * setting.purity.to_d
-      value = convert(pure_grams * price, metal_price_currency)
+      holdings_by_weight << { account_id: account.id, metal: setting.metal.to_s, pure_grams: pure_grams } if counted
+
       explanation = Zakat::Rules.explanation(
         "by_weight",
         weight: setting.weight_grams.to_d.round(2).to_s("F"),
         karat: (setting.purity.to_d * 24).round(1).to_s("F").delete_suffix(".0"),
         pure: pure_grams.round(2).to_s("F"),
-        price: Money.new(price, metal_price_currency).format
+        price: money(price.per_gram).format
       )
-      [ value, explanation ]
+      [ pure_grams * price.per_gram, explanation ]
     end
 
     def balance_in_currency(account)
@@ -183,31 +192,55 @@ class Zakat::Calculation
       @rates[from_currency] = ExchangeRate.find_stored_rate(from: from_currency, to: currency, date: zakat_date)&.rate
     end
 
-    # --- Nisab ---
+    # --- Metal prices ---
 
-    def metal_price_currency
-      settings.metal_price_currency.presence || currency
+    def metal_prices
+      @metal_prices ||= Zakat::MetalPrices.new(currency)
     end
 
+    # The price per gram in the family currency on the Zakat day: the one in
+    # the settings when the user gave one, else the stored market price.
     def metal_price(metal)
-      price = metal.to_s == "silver" ? settings.silver_price_per_gram : settings.gold_price_per_gram
-      price.present? && price.to_d.positive? ? price.to_d : nil
+      @metal_price ||= {}
+      return @metal_price[metal.to_s] if @metal_price.key?(metal.to_s)
+
+      @metal_price[metal.to_s] = manual_price(metal) || metal_prices.price_on(metal, zakat_date)
     end
+
+    def manual_price(metal)
+      amount = metal.to_s == "silver" ? settings.silver_price_per_gram : settings.gold_price_per_gram
+      return unless amount.present? && amount.to_d.positive?
+
+      from = settings.metal_price_currency.presence || currency
+      per_gram = convert(amount.to_d, from)
+      return unless per_gram
+
+      Zakat::MetalPrices::Price.new(per_gram: per_gram, currency: currency, date: settings.metal_price_date || zakat_date, source: :manual)
+    end
+
+    # Price per gram on a past day, for the hawl check: the user's price
+    # every day when they gave one, else that day's market price.
+    def metal_price_on(metal, date)
+      price = metal_price(metal)
+      return price&.per_gram if price.nil? || price.manual?
+
+      @daily_prices ||= {}
+      @daily_prices[metal.to_s] ||= metal_prices.daily(metal, start_date: zakat_date - Zakat::HAWL_LOOKBACK_DAYS, end_date: zakat_date)
+      @daily_prices[metal.to_s][date] || price.per_gram
+    end
+
+    # --- Nisab ---
 
     def build_nisab
       price = metal_price("gold")
-      amount = price && convert(price * Zakat::NISAB_GOLD_GRAMS, metal_price_currency)
-
-      if price.nil?
-        warnings << Zakat::Warning.new(code: :missing_gold_price, message: I18n.t("zakat.warnings.missing_gold_price"))
-      elsif amount.nil?
-        warnings << Zakat::Warning.new(code: :missing_exchange_rate, message: I18n.t("zakat.warnings.missing_exchange_rate", currency: metal_price_currency, name: "gold price"))
-      end
+      warnings << Zakat::Warning.new(code: :missing_gold_price, message: I18n.t("zakat.warnings.missing_gold_price")) if price.nil?
 
       Zakat::Nisab.new(
-        amount: amount && money(amount),
+        amount: price && money(price.per_gram * Zakat::NISAB_GOLD_GRAMS),
         grams: Zakat::NISAB_GOLD_GRAMS,
-        price_per_gram: price && Money.new(price, metal_price_currency),
+        price_per_gram: price && money(price.per_gram),
+        price_date: price&.date,
+        price_source: price&.source,
         rule_id: Zakat::Rules::NISAB
       )
     end
@@ -245,14 +278,13 @@ class Zakat::Calculation
 
     # --- Hawl ---
 
-    def build_hawl(lines, nisab_amount)
-      included = lines.select(&:included?)
-      by_weight_ids = included.select { |l| weight_valued?(l) }.map(&:account_id)
+    def build_hawl(lines)
+      weighed_ids = holdings_by_weight.map { |h| h[:account_id] }
 
       hawl = Zakat::HawlCheck.new(
-        account_ids: included.map(&:account_id) - by_weight_ids,
-        constant_amount: included.select { |l| by_weight_ids.include?(l.account_id) }.sum(BigDecimal("0")) { |l| l.included_amount.amount },
-        nisab_amount: nisab_amount,
+        account_ids: lines.select(&:included?).map(&:account_id) - weighed_ids,
+        nisab_on: ->(date) { metal_price_on("gold", date) * Zakat::NISAB_GOLD_GRAMS },
+        weighed_value_on: ->(date) { holdings_by_weight.sum(BigDecimal("0")) { |h| h[:pure_grams] * metal_price_on(h[:metal], date) } },
         zakat_date: zakat_date,
         currency: currency
       ).hawl
@@ -271,16 +303,21 @@ class Zakat::Calculation
       hawl
     end
 
-    def weight_valued?(line)
-      setting = account_settings[line.account_id.to_s]
-      Zakat::Rules.by_weight?(line.category) && setting&.weight_grams.present? && setting&.purity.present? && metal_price(setting.metal).present?
+    # The Zakat day the history points to: one Hijri year after wealth reached
+    # the nisab, or the latest yearly repeat of it on or before the Zakat day.
+    def suggested_zakat_date(hawl)
+      return unless hawl&.reached_nisab_on
+
+      first_due = hawl.reached_nisab_on + Zakat::HAWL_DAYS
+      return first_due if first_due > zakat_date
+
+      first_due + ((zakat_date - first_due).to_i / Zakat::HAWL_DAYS) * Zakat::HAWL_DAYS
     end
 
     # --- Helpers ---
 
     def warn(code, account, **vars)
-      message = I18n.t("zakat.warnings.#{code}", **vars)
-      warnings << Zakat::Warning.new(code: code, message: message, account_id: account.id)
+      warnings << Zakat::Warning.new(code: code, message: I18n.t("zakat.warnings.#{code}", **vars), account_id: account.id)
     end
 
     def money(amount)

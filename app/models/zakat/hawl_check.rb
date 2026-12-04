@@ -1,15 +1,18 @@
 # Reads the daily total of zakatable balances before the Zakat day and finds
-# the unbroken run of days at or above the nisab that ends on it. Uses Sure's
-# own balance series, so any edit, import or backdated entry that changes the
-# balance history changes this answer too.
+# the unbroken run of days at or above that day's nisab which ends on the
+# Zakat day. Uses Sure's own balance series, so any edit, import or
+# backdated entry that changes the balance history changes this answer too.
 #
-# Assumptions: today's gold price is used for every past day, metals valued by
-# weight are held the whole year, and interest is not taken out of past days.
+# `nisab_on` and `weighed_value_on` give, for a date, the nisab and the value
+# of the metals valued by weight, so each day uses that day's gold price.
+#
+# Assumptions: metals valued by weight are held the whole year, and interest
+# is not taken out of past days.
 class Zakat::HawlCheck
-  def initialize(account_ids:, constant_amount:, nisab_amount:, zakat_date:, currency:)
+  def initialize(account_ids:, nisab_on:, weighed_value_on:, zakat_date:, currency:)
     @account_ids = account_ids
-    @constant_amount = constant_amount
-    @nisab_amount = nisab_amount
+    @nisab_on = nisab_on
+    @weighed_value_on = weighed_value_on
     @zakat_date = zakat_date
     @currency = currency
   end
@@ -28,27 +31,35 @@ class Zakat::HawlCheck
   end
 
   private
-    attr_reader :account_ids, :constant_amount, :nisab_amount, :zakat_date, :currency
+    attr_reader :account_ids, :nisab_on, :weighed_value_on, :zakat_date, :currency
 
     def reached_nisab_on
-      totals = daily_totals
-      return if totals.empty? || totals.last.last < nisab_amount
+      days = daily_totals.map { |date, amount| [ date, amount >= nisab_on.call(date) ] }
+      return if days.empty? || !days.last.last
 
-      first_below = totals.rindex { |_date, amount| amount < nisab_amount }
-      first_below ? totals[first_below + 1].first : totals.first.first
+      last_below = days.rindex { |_date, above| !above }
+      last_below ? days[last_below + 1].first : days.first.first
     end
 
     def daily_totals
-      return [ [ zakat_date, constant_amount ] ] if account_ids.empty?
+      if account_ids.empty?
+        return (window_start..zakat_date).map { |date| [ date, weighed_value_on.call(date) ] }
+      end
 
       series = Balance::ChartSeriesBuilder.new(
         account_ids: account_ids,
         currency: currency,
-        period: Period.custom(start_date: zakat_date - Zakat::HAWL_LOOKBACK_DAYS, end_date: zakat_date),
+        period: Period.custom(start_date: window_start, end_date: zakat_date),
         interval: "1 day"
       ).balance_series
 
-      series.values.map { |value| [ value.date, value.value.amount + constant_amount ] }.sort_by(&:first)
+      series.values
+        .map { |value| [ value.date, value.value.amount + weighed_value_on.call(value.date) ] }
+        .sort_by(&:first)
+    end
+
+    def window_start
+      zakat_date - Zakat::HAWL_LOOKBACK_DAYS
     end
 
     def history_starts_on
