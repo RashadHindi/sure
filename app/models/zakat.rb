@@ -18,9 +18,9 @@ module Zakat
       url: "https://aaoifi.com/shariaa-standards-3/?lang=en"
     },
     "jumhur_hawl" => {
-      title: "Majority view (Maliki, Shafi'i, Hanbali) on the hawl",
+      title: "Majority view (Maliki, Shafi'i, Hanbali) on the hawl (al-Nawawi, al-Majmu'; al-Mawsu'a al-Fiqhiyya)",
       summary: "The nisab must remain complete for the whole lunar year; if wealth falls below it, the year restarts.",
-      url: "https://dorar.net/feqhia/2107"
+      url: "https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/"
     },
     "tajil" => {
       title: "Paying zakat early (ta'jil al-zakat)",
