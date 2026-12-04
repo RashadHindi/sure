@@ -25,6 +25,9 @@ class User < ApplicationRecord
   belongs_to :last_viewed_chat, class_name: "Chat", optional: true
   belongs_to :default_account, class_name: "Account", optional: true
   has_many :sessions, dependent: :destroy
+  has_one :zakat_profile, dependent: :destroy
+  has_many :zakat_account_settings, dependent: :destroy
+  has_many :zakat_debt_receipts, dependent: :destroy
   has_many :chats, dependent: :destroy
   has_many :api_keys, dependent: :destroy
   has_many :push_subscriptions, dependent: :destroy
@@ -230,6 +233,10 @@ class User < ApplicationRecord
 
   def accessible_accounts
     family.accounts.accessible_by(self)
+  end
+
+  def zakat_calculation(as_of: Date.current)
+    Zakat::Calculator.new(self, as_of: as_of).result
   end
 
   def finance_accounts

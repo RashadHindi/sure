@@ -1,0 +1,299 @@
+# Computes a user's zakat from the daily balances Sure already keeps. Nothing
+# is cached: balances are re-materialized whenever entries are added, edited,
+# deleted or imported (including in past months), so each calculation reflects
+# the latest records.
+class Zakat::Calculator
+  HISTORY_YEARS = 3
+  MONTHS_SHOWN = 12
+
+  Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
+  Receipt = Data.define(:receipt, :value, :zakat)
+  Due = Data.define(:date, :hawl_started_on, :wealth, :nisab, :zakat)
+  Month = Data.define(:month_end, :wealth, :nisab, :above_nisab, :estimate)
+  Result = Data.define(
+    :as_of, :currency, :rules, :status, :lines, :receipts, :wealth, :zakatable_assets, :deductions,
+    :nisab, :gold_price_per_gram, :gold_price_date, :hawl_started_on, :hawl_due_on, :projected_zakat,
+    :receipts_zakat, :last_due, :resets, :monthly, :series, :warnings, :history_starts_on
+  ) do
+    def above_nisab? = status == :in_hawl
+  end
+
+  attr_reader :user, :as_of
+
+  def initialize(user, as_of: Date.current)
+    @user = user
+    @as_of = as_of
+    @warnings = []
+    @rate_cache = {}
+  end
+
+  def result
+    @result ||= build_result
+  end
+
+  private
+    attr_reader :warnings
+
+    def build_result
+      tracker = Zakat::HawlTracker.new(
+        wealth_by_date: wealth_series,
+        nisab_by_date: nisab_series,
+        hawl_days: rules.hawl_days,
+        continuity: rules.hawl_continuity
+      )
+
+      today_lines = lines_on(as_of)
+      zakatable = today_lines.select { |l| l.counted.positive? }.sum(BigDecimal("0"), &:counted)
+      deductions = -today_lines.select { |l| l.counted.negative? }.sum(BigDecimal("0"), &:counted)
+      wealth = zakatable - deductions
+      nisab = nisab_series[as_of]
+      status = if nisab.nil? then :no_gold_price
+      elsif wealth >= nisab then :in_hawl
+      else :below_nisab
+      end
+
+      hawl_start = tracker.current_start
+      flag_limited_history(hawl_start, tracker)
+      receipts = receipt_lines(tracker)
+
+      Result.new(
+        as_of: as_of,
+        currency: currency,
+        rules: rules,
+        status: status,
+        lines: today_lines,
+        receipts: receipts,
+        wealth: wealth,
+        zakatable_assets: zakatable,
+        deductions: deductions,
+        nisab: nisab,
+        gold_price_per_gram: nisab && nisab / rules.nisab_grams,
+        gold_price_date: GoldPrice.where(date: ..as_of).maximum(:date),
+        hawl_started_on: hawl_start,
+        hawl_due_on: tracker.current_due_on,
+        projected_zakat: status == :in_hawl ? (wealth * rules.rate).round(2) : BigDecimal("0"),
+        receipts_zakat: receipts.sum(BigDecimal("0"), &:zakat),
+        last_due: tracker.due_events.last&.then { |e| Due.new(date: e.date, hawl_started_on: e.hawl_started_on, wealth: e.wealth, nisab: e.nisab, zakat: (e.wealth * rules.rate).round(2)) },
+        resets: tracker.reset_events.last(5),
+        monthly: monthly_breakdown,
+        series: series_for_chart,
+        warnings: warnings.uniq,
+        history_starts_on: history_starts_on
+      )
+    end
+
+    def profile
+      @profile ||= user.zakat_profile || user.build_zakat_profile
+    end
+
+    def rules
+      @rules ||= profile.methodology_rules
+    end
+
+    def currency
+      user.family.currency
+    end
+
+    def start_date
+      @start_date ||= as_of - (HISTORY_YEARS * rules.hawl_days)
+    end
+
+    def dates
+      start_date..as_of
+    end
+
+    def accounts
+      @accounts ||= user.finance_accounts.visible.includes(:accountable).to_a
+    end
+
+    def settings
+      @settings ||= user.zakat_account_settings.index_by(&:account_id)
+    end
+
+    def treatment_for(account)
+      settings[account.id]&.treatment || Zakat::Treatment.default_for(account)
+    end
+
+    # { account_id => { date => balance in account currency } }, forward-filled.
+    def balances
+      @balances ||= begin
+        rows = Balance.joins(:account)
+                      .where(account_id: accounts.map(&:id))
+                      .where("balances.currency = accounts.currency")
+                      .where(date: ..as_of)
+                      .where("balances.date >= ?", start_date - 31)
+                      .order(:date)
+                      .pluck(:account_id, :date, :end_balance)
+        prior = Balance.joins(:account)
+                       .where(account_id: accounts.map(&:id))
+                       .where("balances.currency = accounts.currency")
+                       .where("balances.date < ?", start_date - 31)
+                       .select("DISTINCT ON (balances.account_id) balances.account_id, balances.end_balance")
+                       .order("balances.account_id, balances.date DESC")
+                       .to_h { |b| [ b.account_id, b.end_balance ] }
+
+        by_account = rows.group_by(&:first)
+        accounts.to_h do |account|
+          known = (by_account[account.id] || []).to_h { |_, date, value| [ date, value ] }
+          [ account.id, fill_forward(account, known, prior[account.id]) ]
+        end
+      end
+    end
+
+    def fill_forward(account, known, prior)
+      if known.empty? && prior.nil?
+        # Not materialized yet: treat the current balance as held since the account was created.
+        since = account.created_at.to_date
+        return dates.to_h { |d| [ d, d >= since ? account.balance.to_d : BigDecimal("0") ] }
+      end
+
+      last = prior
+      dates.to_h do |date|
+        last = known[date] if known.key?(date)
+        [ date, last || BigDecimal("0") ]
+      end
+    end
+
+    def history_starts_on
+      @history_starts_on ||= Balance.where(account_id: accounts.map(&:id)).minimum(:date)
+    end
+
+    # Converts at the month-end rate (or as_of for the current month) to keep
+    # provider lookups bounded across years of daily values.
+    def to_family_currency(amount, from, date)
+      return amount if from == currency || amount.zero?
+      rate = rate_for(from, [ date.end_of_month, as_of ].min)
+      rate ? amount * rate : nil
+    end
+
+    def rate_for(from, date)
+      @rate_cache.fetch([ from, date ]) do
+        rate = ExchangeRate.find_or_fetch_rate(from: from, to: currency, date: date)&.rate
+        warnings << [ :missing_rate, from ] unless rate
+        @rate_cache[[ from, date ]] = rate
+      end
+    end
+
+    def counted_value(account, treatment, value)
+      setting = settings[account.id]
+      case treatment
+      when "cash", "crypto", "shares_trading", "trade_goods", "gold_investment"
+        value
+      when "shares_long_term"
+        percent = setting&.zakatable_percent
+        percent ? value * percent / 100 : value
+      when "personal_jewelry"
+        rules.personal_jewelry_zakatable? ? value : BigDecimal("0")
+      when "receivable"
+        setting.nil? || setting.debtor_can_pay ? value : BigDecimal("0")
+      when "debt_current"
+        -value
+      when "debt_long_term"
+        due = annual_instalments(account, setting)
+        due ? -[ value, due ].min : BigDecimal("0")
+      else
+        BigDecimal("0")
+      end
+    end
+
+    # Next 12 months of instalments, in family currency.
+    def annual_instalments(account, setting)
+      @annual_instalments ||= {}
+      @annual_instalments.fetch(account.id) do
+        native = setting&.annual_due_amount
+        native ||= account.accountable.try(:monthly_payment)&.amount&.*(rules.long_term_debt_months)
+        @annual_instalments[account.id] = native && to_family_currency(native.to_d, account.currency, as_of)
+      end
+    end
+
+    def lines_on(date)
+      accounts.map do |account|
+        treatment = treatment_for(account)
+        native = balances.dig(account.id, date) || BigDecimal("0")
+        value = to_family_currency(native, account.currency, date)
+        notes = []
+        counted = if value.nil?
+          notes << :missing_rate
+          BigDecimal("0")
+        else
+          counted_value(account, treatment, value)
+        end
+        notes.concat(line_notes(account, treatment))
+        Line.new(account: account, treatment: treatment, source: Zakat::Treatment.source_for(treatment),
+                 balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes)
+      end.sort_by { |l| [ -l.counted.abs, l.account.name ] }
+    end
+
+    def line_notes(account, treatment)
+      setting = settings[account.id]
+      notes = []
+      notes << :default_treatment unless setting
+      notes << :long_term_percent_missing if treatment == "shares_long_term" && setting&.zakatable_percent.nil?
+      notes << :instalments_missing if treatment == "debt_long_term" && annual_instalments(account, setting).nil?
+      notes << :doubtful_debt if treatment == "receivable" && setting && !setting.debtor_can_pay
+      notes << :no_ruling if treatment == "crypto"
+      notes
+    end
+
+    # Daily net zakatable wealth in family currency.
+    def wealth_series
+      @wealth_series ||= begin
+        series = dates.to_h { |d| [ d, BigDecimal("0") ] }
+        accounts.each do |account|
+          treatment = treatment_for(account)
+          balances[account.id].each do |date, native|
+            value = to_family_currency(native, account.currency, date)
+            series[date] += counted_value(account, treatment, value) if value
+          end
+        end
+        series
+      end
+    end
+
+    def nisab_series
+      @nisab_series ||= begin
+        usd = GoldPrice.daily_usd_series(start_date: start_date, end_date: as_of)
+        warnings << [ :no_gold_price ] if usd.empty?
+        usd.filter_map do |date, per_gram|
+          value = to_family_currency(per_gram * rules.nisab_grams, "USD", date)
+          [ date, value ] if value
+        end.to_h
+      end
+    end
+
+    # Collected doubtful debts get one year of zakat in the hawl they arrive.
+    def receipt_lines(tracker)
+      since = tracker.due_events.last&.date || (as_of - rules.hawl_days)
+      user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account).map do |receipt|
+        value = to_family_currency(receipt.amount, receipt.currency, receipt.received_on) || BigDecimal("0")
+        Receipt.new(receipt: receipt, value: value, zakat: (value * rules.rate).round(2))
+      end
+    end
+
+    # What zakat would be if the zakat date fell at each month end (an estimate),
+    # plus how wealth compared with that day's nisab.
+    def monthly_breakdown
+      (0...MONTHS_SHOWN).map do |offset|
+        month_end = [ (as_of << offset).end_of_month, as_of ].min
+        wealth = wealth_series[month_end] || BigDecimal("0")
+        nisab = nisab_series[month_end]
+        above = nisab.present? && wealth >= nisab
+        Month.new(month_end: month_end, wealth: wealth, nisab: nisab, above_nisab: above,
+                  estimate: above ? (wealth * rules.rate).round(2) : BigDecimal("0"))
+      end.reverse
+    end
+
+    def series_for_chart
+      chart_start = as_of - 2 * rules.hawl_days
+      wealth_series.select { |date, _| date >= chart_start }.map do |date, wealth|
+        { date: date.iso8601, wealth: wealth.to_f.round(2), nisab: nisab_series[date]&.to_f&.round(2) }
+      end
+    end
+
+    # A hawl that starts on the first day we can see may really have started earlier.
+    def flag_limited_history(hawl_start, tracker)
+      visible_from = [ history_starts_on || as_of, start_date ].max
+      starts = [ hawl_start, *tracker.due_events.map(&:hawl_started_on) ].compact
+      warnings << [ :limited_history, visible_from ] if starts.any? { |d| d <= visible_from + 1 }
+    end
+end
