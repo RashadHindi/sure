@@ -77,6 +77,7 @@ module Assistant
         Function::GetAccounts,
         Function::GetHoldings,
         Function::GetBalanceSheet,
+        Function::GetZakat,
         Function::GetIncomeStatement,
         Function::GetBudget,
         Function::ImportBankStatement,
