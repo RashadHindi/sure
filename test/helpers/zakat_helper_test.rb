@@ -1,6 +1,8 @@
 require "test_helper"
 
 class ZakatHelperTest < ActionView::TestCase
+  include ApplicationHelper
+
   test "breakdown groups follow page order and skip empty kinds" do
     result = Zakat::Result.sample
     result = result.with(lines: result.lines_of(:excluded) + result.lines_of(:included))
