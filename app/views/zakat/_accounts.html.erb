@@ -1,60 +1,76 @@
+<%# Sections hide themselves once the search or chip leaves none of their rows visible. %>
+<% section_classes = "mt-5 [&:not(:has([data-providers-filter-target=card]:not(.hidden)))]:hidden" %>
 <%= render DS::Card.new(id: "zakat-accounts") do %>
-  <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
-  <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  <div data-controller="providers-filter">
+    <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
 
-  <% groups = [
-       [ :counted, result.counted_lines, "plus-circle", result.zakatable_assets ],
-       [ :deducted, result.deducted_lines, "minus-circle", -result.deductions ]
-     ] %>
-  <% groups.each do |key, lines, icon_name, total| %>
-    <% next if lines.empty? %>
-    <section class="mt-5">
-      <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
-        <h3 class="flex items-center gap-2 text-sm font-medium text-primary">
-          <%= icon icon_name, size: "sm", color: key == :counted ? "success" : "destructive" %>
-          <%= t(".groups.#{key}", count: lines.size) %>
-        </h3>
-        <span class="text-sm font-semibold privacy-sensitive <%= key == :counted ? "text-primary" : "text-destructive" %>">
-          <%= key == :counted ? "+" : "−" %><%= zakat_money(total.abs, result.currency) %>
-        </span>
-      </div>
-      <ul class="divide-y divide-primary">
-        <% lines.each do |line| %>
-          <%= render "zakat/account_row", line: line, setting: settings[line.account.id], result: result %>
+    <div class="flex flex-wrap items-center gap-2.5 mt-4">
+      <%= render DS::SearchInput.new(
+        class: "flex-1 min-w-48",
+        placeholder: t(".search"),
+        aria_label: t(".search"),
+        data: { providers_filter_target: "input", action: "input->providers-filter#filter" }
+      ) %>
+      <%= render DS::SegmentedControl.new(aria_label: t(".filter")) do |sc| %>
+        <% %w[all counted deducted exempt].each do |kind| %>
+          <% sc.with_segment(t(".chips.#{kind}"), active: kind == "all",
+               data: { providers_filter_target: "chip", kind: kind, action: "click->providers-filter#selectChip" }) %>
         <% end %>
-      </ul>
-    </section>
-  <% end %>
+      <% end %>
+    </div>
 
-  <% if result.receipts.any? %>
-    <section class="mt-5">
-      <div class="pb-2 border-b border-primary">
-        <h3 class="text-sm font-medium text-primary"><%= t(".groups.receipts") %></h3>
-      </div>
-      <ul class="divide-y divide-primary">
-        <% result.receipts.each do |receipt_line| %>
-          <li class="py-3 flex items-center justify-between gap-4 text-sm">
-            <div>
-              <p class="text-primary"><%= t(".receipt_line", name: receipt_line.receipt.account.name, date: format_date(receipt_line.receipt.received_on)) %></p>
-              <p class="text-xs text-subdued"><%= zakat_source_link("iifa_1") %></p>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="font-semibold text-primary privacy-sensitive"><%= zakat_money(receipt_line.zakat, result.currency) %></span>
-              <%= render DS::Button.new(text: t(".remove"), variant: :ghost, size: :sm, href: receipt_zakat_path(id: receipt_line.receipt.id), method: :delete) %>
-            </div>
-          </li>
-        <% end %>
-      </ul>
-    </section>
-  <% end %>
-
-  <% if result.exempt_lines.any? %>
-    <%= render DS::Disclosure.new(title: t(".groups.exempt", count: result.exempt_lines.size), align: :left, class: "mt-5") do %>
-      <ul class="divide-y divide-primary">
-        <% result.exempt_lines.each do |line| %>
-          <%= render "zakat/account_row", line: line, setting: settings[line.account.id], result: result %>
-        <% end %>
-      </ul>
+    <% groups = [
+         [ :counted, result.counted_lines, "plus-circle", "success", "+", result.zakatable_assets ],
+         [ :deducted, result.deducted_lines, "minus-circle", "destructive", "−", result.deductions ],
+         [ :exempt, result.exempt_lines, "circle-off", "default", nil, nil ]
+       ] %>
+    <% groups.each do |key, lines, icon_name, icon_color, sign, total| %>
+      <% next if lines.empty? %>
+      <section class="<%= section_classes %>">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-primary">
+          <h3 class="flex items-center gap-2 text-sm font-medium text-primary">
+            <%= icon icon_name, size: "sm", color: icon_color %>
+            <%= t(".groups.#{key}", count: lines.size) %>
+          </h3>
+          <% if total %>
+            <span class="text-sm font-semibold privacy-sensitive <%= key == :deducted ? "text-destructive" : "text-primary" %>">
+              <%= sign %><%= zakat_money(total.abs, result.currency) %>
+            </span>
+          <% end %>
+        </div>
+        <ul class="divide-y divide-primary">
+          <% lines.each do |line| %>
+            <%= render "zakat/account_row", line: line, setting: settings[line.account.id], result: result, kind: key %>
+          <% end %>
+        </ul>
+      </section>
     <% end %>
-  <% end %>
+
+    <% if result.receipts.any? %>
+      <section class="<%= section_classes %>">
+        <div class="pb-2 border-b border-primary">
+          <h3 class="text-sm font-medium text-primary"><%= t(".groups.receipts") %></h3>
+        </div>
+        <ul class="divide-y divide-primary">
+          <% result.receipts.each do |receipt_line| %>
+            <% account = receipt_line.receipt.account %>
+            <%= tag.li class: "py-3 flex items-center justify-between gap-4 text-sm",
+                       data: { providers_filter_target: "card", provider_name: account.name.downcase, provider_kind: "counted" } do %>
+              <div>
+                <p class="text-primary"><%= t(".receipt_line", name: account.name, date: format_date(receipt_line.receipt.received_on)) %></p>
+                <p class="text-xs text-subdued"><%= zakat_source_link("iifa_1") %></p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-semibold text-primary privacy-sensitive"><%= zakat_money(receipt_line.zakat, result.currency) %></span>
+                <%= render DS::Button.new(text: t(".remove"), variant: :ghost, size: :sm, href: receipt_zakat_path(id: receipt_line.receipt.id, tab: "accounts"), method: :delete) %>
+              </div>
+            <% end %>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
+    <p class="hidden mt-5 text-sm text-secondary" data-providers-filter-target="empty"><%= t(".no_match") %></p>
+  </div>
 <% end %>

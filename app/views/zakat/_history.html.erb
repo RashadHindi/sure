@@ -5,7 +5,7 @@
       <p class="text-xs text-secondary mt-1"><%= t(".subtitle") %></p>
     </div>
     <%= form_with model: profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex items-center gap-2 text-xs" do |f| %>
-      <%= hidden_field_tag :return_to, "zakat-history" %>
+      <%= hidden_field_tag :tab, "history" %>
       <%= f.label :payments_tracked_from, t(".tracked_from"), class: "text-secondary" %>
       <%= f.date_field :payments_tracked_from, value: result.payments_tracked_from, max: result.as_of,
             class: "bg-container border border-primary rounded px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>

@@ -1,5 +1,8 @@
 class ZakatController < ApplicationController
+  TABS = %w[overview accounts calculation history rules].freeze
+
   def show
+    @active_tab = params[:tab].presence_in(TABS) || TABS.first
     @profile = Current.user.zakat_profile || Current.user.build_zakat_profile
     @result = Current.user.zakat_calculation
     @settings = Current.user.zakat_account_settings.index_by(&:account_id)
@@ -9,9 +12,9 @@ class ZakatController < ApplicationController
   def profile
     profile = Current.user.zakat_profile || Current.user.build_zakat_profile
     if profile.update(profile_params)
-      redirect_to zakat_path(anchor: params[:return_to].presence_in(%w[zakat-history])), notice: t("zakat.profile.saved")
+      redirect_to return_path, notice: t("zakat.profile.saved")
     else
-      redirect_to zakat_path, alert: profile.errors.full_messages.to_sentence
+      redirect_to return_path, alert: profile.errors.full_messages.to_sentence
     end
   end
 
@@ -20,9 +23,9 @@ class ZakatController < ApplicationController
     setting = Current.user.zakat_account_settings.find_or_initialize_by(account: account)
 
     if setting.update(account_setting_params)
-      redirect_to zakat_path(anchor: "zakat-accounts"), notice: t("zakat.accounts.saved", name: account.name)
+      redirect_to return_path, notice: t("zakat.accounts.saved", name: account.name)
     else
-      redirect_to zakat_path(anchor: "zakat-accounts"), alert: setting.errors.full_messages.to_sentence
+      redirect_to return_path, alert: setting.errors.full_messages.to_sentence
     end
   end
 
@@ -31,18 +34,27 @@ class ZakatController < ApplicationController
     receipt = Current.user.zakat_debt_receipts.new(receipt_params.merge(account: account, currency: account.currency))
 
     if receipt.save
-      redirect_to zakat_path(anchor: "zakat-accounts"), notice: t("zakat.receipts.saved")
+      redirect_to return_path, notice: t("zakat.receipts.saved")
     else
-      redirect_to zakat_path(anchor: "zakat-accounts"), alert: receipt.errors.full_messages.to_sentence
+      redirect_to return_path, alert: receipt.errors.full_messages.to_sentence
     end
   end
 
   def destroy_receipt
     Current.user.zakat_debt_receipts.find(params[:id]).destroy!
-    redirect_to zakat_path(anchor: "zakat-accounts"), notice: t("zakat.receipts.removed")
+    redirect_to return_path, notice: t("zakat.receipts.removed")
   end
 
   private
+    # Saving returns to the tab the form was on: forms send it explicitly,
+    # and the header's year selector relies on the tab kept in the URL.
+    def return_path
+      tab = params[:tab].presence || Rack::Utils.parse_query(URI(request.referer.to_s).query.to_s)["tab"]
+      zakat_path(tab: tab.presence_in(TABS))
+    rescue URI::InvalidURIError
+      zakat_path
+    end
+
     def profile_params
       params.require(:zakat_profile).permit(:year_basis, :payments_tracked_from)
     end

@@ -16,6 +16,31 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Zakat"
     assert_select "#zakat-accounts", text: /Checking Account/
     assert_select "[data-controller='zakat-chart']"
+    assert_select "#zakat-totals", text: /Still to pay/
+    assert_select "[data-testid=zakat-tabs] [role=tab]", count: ZakatController::TABS.size
+    assert_select "input[type=search][aria-label='Search accounts']"
+  end
+
+  test "opens the tab named in the URL" do
+    get zakat_path(tab: "history")
+
+    assert_select "[data-testid=zakat-tabs] [role=tab][aria-selected=true]", text: "History"
+    assert_select "[role=tabpanel][data-id=history]:not(.hidden)"
+    assert_select "[role=tabpanel][data-id=overview].hidden"
+  end
+
+  test "saving the zakat year returns to the tab it was changed on" do
+    patch profile_zakat_path, params: { zakat_profile: { year_basis: "solar" } },
+                              headers: { "Referer" => zakat_url(tab: "calculation") }
+
+    assert_redirected_to zakat_path(tab: "calculation")
+    assert_equal "solar", @user.reload.zakat_profile.year_basis
+  end
+
+  test "ignores unknown tabs when redirecting" do
+    patch profile_zakat_path, params: { tab: "../admin", zakat_profile: { year_basis: "lunar" } }
+
+    assert_redirected_to zakat_path
   end
 
   test "renders every treatment's extra fields" do
@@ -56,9 +81,9 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
   test "updates an account's treatment" do
     account = accounts(:other_asset)
 
-    patch account_zakat_path(account_id: account.id), params: { zakat_account_setting: { treatment: "gold_investment" } }
+    patch account_zakat_path(account_id: account.id, tab: "accounts"), params: { zakat_account_setting: { treatment: "gold_investment" } }
 
-    assert_redirected_to zakat_path(anchor: "zakat-accounts")
+    assert_redirected_to zakat_path(tab: "accounts")
     assert_equal "gold_investment", @user.zakat_account_settings.find_by(account: account).treatment
   end
 

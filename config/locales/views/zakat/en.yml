@@ -7,12 +7,41 @@ en:
       title: Zakat
       subtitle: Calculated from your accounts, with every rule explained.
       year_basis: Zakat year
+      tabs:
+        overview: Overview
+        accounts: Accounts
+        calculation: Calculation
+        history: History
+        rules: Rules
+    overview:
+      title: Your zakat at a glance
+      wealth: Zakatable wealth
+      nisab: Nisab
+      nisab_hint: value of %{grams} g of gold today
+      last_due: Last zakat due
+      paid: Paid
+      outstanding: Still to pay
+      outstanding_hint: from your last zakat date
+      next: Next zakat
+      next_hint:
+        one: "%{date}, tomorrow"
+        other: "%{date}, in %{count} days"
+      none_yet: no zakat date yet
+      no_hawl: no zakat year running
     profile:
       saved: Zakat settings saved.
     accounts:
       saved: Updated how %{name} counts toward zakat.
       title: Your accounts
       subtitle: We decide how each account counts from its type and name. Tap "Change" if it doesn't match how you hold it.
+      search: Search accounts
+      filter: Show accounts
+      chips:
+        all: All
+        counted: Counted
+        deducted: Debts
+        exempt: Not counted
+      no_match: No accounts match your search.
       change: Change
       source: "Source:"
       groups:
@@ -88,7 +117,7 @@ en:
       above: Above nisab
       below: Below nisab
       no_price: Gold price unavailable
-      receipts: "Plus %{amount} for repaid doubtful debts (see below)."
+      receipts: "Plus %{amount} for repaid doubtful debts (see the Accounts tab)."
       hawl_title: Your zakat year (hawl)
       hawl_progress: "%{percent}% of the zakat year has passed"
       started: Started
