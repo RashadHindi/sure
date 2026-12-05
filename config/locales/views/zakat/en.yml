@@ -63,15 +63,6 @@ en:
             one: 1 account · no zakat is due on these
             other: "%{count} accounts · no zakat is due on these"
       groups:
-        counted:
-          one: Counted (1)
-          other: Counted (%{count})
-        deducted:
-          one: Debts subtracted (1)
-          other: Debts subtracted (%{count})
-        exempt:
-          one: Not counted (1)
-          other: Not counted (%{count})
         receipts: One-time zakat on repaid debts
       treatment_for: Zakat treatment for %{name}
       zakatable_percent: Zakatable share of the companies' assets
