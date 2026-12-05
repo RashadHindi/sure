@@ -154,6 +154,11 @@ class Zakat::Calculator
       settings[account.id]&.treatment || Zakat::Treatment.default_for(account)
     end
 
+    def doubtful_debt?(account)
+      setting = settings[account.id]
+      treatment_for(account) == "receivable" && setting.present? && !setting.debtor_can_pay
+    end
+
     # { account_id => { date => balance in account currency } }, forward-filled.
     def balances
       @balances ||= begin
@@ -303,9 +308,12 @@ class Zakat::Calculator
     end
 
     # Collected doubtful debts get one year of zakat in the hawl they arrive.
+    # A debt the debtor can pay is already counted every year through its
+    # balance, so repayments recorded on it would count the money twice.
     def receipt_lines(tracker)
       since = tracker.due_events.last&.date || (as_of - rules.hawl_days)
-      user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account).map do |receipt|
+      receipts = user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account)
+      receipts.select { |receipt| doubtful_debt?(receipt.account) }.map do |receipt|
         value = to_family_currency(receipt.amount, receipt.currency, receipt.received_on) || BigDecimal("0")
         Receipt.new(receipt: receipt, value: value, zakat: (value * rules.rate).round(2))
       end

@@ -87,6 +87,20 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal 25, result.receipts_zakat
   end
 
+  test "repayments on a debt the debtor can pay are not counted again" do
+    create_account("Checking", Depository.new, opening: 10_000, opened_on: @as_of - 30)
+    loan_to_friend = create_account("Loan to Ahmad", OtherAsset.new, opening: 4_000, opened_on: @as_of - 30)
+    setting = @user.zakat_account_settings.create!(account: loan_to_friend, treatment: "receivable", debtor_can_pay: false)
+    @user.zakat_debt_receipts.create!(account: loan_to_friend, amount: 1_000, currency: "USD", received_on: @as_of - 1)
+    setting.update!(debtor_can_pay: true)
+
+    result = calculate
+
+    assert_equal 14_000, result.wealth
+    assert_empty result.receipts
+    assert_equal 0, result.receipts_zakat
+  end
+
   test "below nisab owes nothing" do
     create_account("Checking", Depository.new, opening: 5_000, opened_on: @as_of - 400)
 

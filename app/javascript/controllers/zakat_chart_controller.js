@@ -20,11 +20,20 @@ export default class extends Controller {
       attributes: true,
       attributeFilter: ["data-theme"],
     });
+    // Saving a change redirects back here as a Turbo morph refresh, which
+    // keeps this controller but replaces the drawn SVG with the server's
+    // empty container, without a resize to trigger a redraw.
+    document.addEventListener("turbo:morph", this._draw);
+  }
+
+  dataValueChanged() {
+    if (this._draw) this._draw();
   }
 
   disconnect() {
     this._observer?.disconnect();
     this._themeObserver?.disconnect();
+    document.removeEventListener("turbo:morph", this._draw);
   }
 
   _draw() {
