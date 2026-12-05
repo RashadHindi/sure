@@ -1,7 +1,7 @@
 <%# locals: (line:, setting:, result:, kind:) %>
 <% account = line.account %>
-<% warnings = line.notes - [ :default_treatment ] %>
-<% needs_input = (warnings & %i[long_term_percent_missing instalments_missing]).any? %>
+<% notes = line.notes - [ :default_treatment ] %>
+<% needs_input = (notes & %i[long_term_percent_missing instalments_missing]).any? %>
 <% amount_class = { counted: "text-primary", deducted: "text-destructive", exempt: "text-subdued" }.fetch(kind) %>
 <% field_class = "w-full bg-container border border-primary rounded-lg px-2 py-1.5 text-sm text-primary" %>
 <%= tag.li class: "bg-container rounded-xl shadow-border-xs p-4 flex flex-col gap-3",
@@ -15,7 +15,7 @@
     <div class="text-right shrink-0">
       <p class="text-base font-semibold privacy-sensitive <%= amount_class %>">
         <% if kind == :exempt %>
-          <%= t("zakat.accounts.not_counted") %>
+          <%= zakat_nothing_counted_label(account) %>
         <% else %>
           <%= line.counted.negative? ? "−" : "+" %><%= zakat_money(line.counted.abs, result.currency) %>
         <% end %>
@@ -25,8 +25,8 @@
   </div>
 
   <p class="text-xs text-secondary"><%= zakat_line_explanation(line, result.rules) %></p>
-  <% warnings.each do |note| %>
-    <p class="text-xs text-warning flex items-start gap-1"><%= icon "alert-triangle", size: "xs", color: "warning", class: "mt-0.5 shrink-0" %><%= t("zakat.notes.#{note}") %></p>
+  <% notes.each do |note| %>
+    <%= zakat_account_note(note) %>
   <% end %>
 
   <div class="mt-auto pt-3 border-t border-primary">
@@ -64,7 +64,7 @@
         <% end %>
       <% end %>
 
-      <% if (line.notes & %i[doubtful_debt receivable_on_repayment]).any? %>
+      <% if line.records_repayments %>
         <%= form_with model: ZakatDebtReceipt.new, url: account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
               class: "space-y-2 pt-3 border-t border-primary" do |f| %>
           <p class="text-xs font-medium text-primary"><%= t("zakat.accounts.record_receipt") %></p>

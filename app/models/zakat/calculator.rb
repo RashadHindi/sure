@@ -10,7 +10,8 @@ class Zakat::Calculator
   PAYMENT_CATEGORY_PATTERN = "zakat|zakah|زكا".freeze
   CHART_YEARS = 2
 
-  Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
+  # records_repayments: whether repayments of this money owed to the user owe zakat of their own.
+  Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes, :records_repayments)
   # years: how many years of zakat the repayment owes (one, or each full year the debt was owed).
   Receipt = Data.define(:receipt, :value, :years, :zakat)
   Payment = Data.define(:entry, :date, :value)
@@ -288,7 +289,8 @@ class Zakat::Calculator
 
         covered = [ cover, -line.counted ].min
         cover -= covered
-        line.with(counted: line.counted + covered, notes: line.notes + [ :covered_by_belongings ])
+        note = covered == -line.counted ? :covered_by_belongings : :partly_covered_by_belongings
+        line.with(counted: line.counted + covered, notes: line.notes + [ note ])
       end
     end
 
@@ -317,7 +319,8 @@ class Zakat::Calculator
         notes << :negative_balance if account.asset? && native.negative? && counted.negative?
         notes.concat(line_notes(account, treatment))
         Line.new(account: account, treatment: treatment, source: rules.treatment_source(treatment),
-                 balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes)
+                 balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes,
+                 records_repayments: rules.zakat_on_debt_receipts? && receipt_owes_zakat?(account))
       end
       lines = offset_debts_by_belongings(lines) if rules.debts_offset_by_belongings?
       lines.sort_by { |l| [ -l.counted.abs, l.account.name ] }
@@ -329,9 +332,8 @@ class Zakat::Calculator
       notes << :default_treatment unless setting
       notes << :long_term_percent_missing if treatment == "shares_long_term" && setting&.zakatable_percent.nil?
       notes << :instalments_missing if treatment == "debt_long_term" && rules.deduct_debts? && annual_instalments(account, setting).nil?
-      if treatment == "receivable" && !rules.receivables_counted_yearly?
-        notes << :receivable_on_repayment
-      elsif treatment == "receivable" && setting && !setting.debtor_can_pay
+      # A method that never counts loans yearly says so in the rule itself.
+      if treatment == "receivable" && rules.receivables_counted_yearly? && setting && !setting.debtor_can_pay
         notes << (rules.zakat_on_debt_receipts? ? :doubtful_debt : :doubtful_debt_joins_cash)
       end
       notes << :no_ruling if treatment == "crypto"

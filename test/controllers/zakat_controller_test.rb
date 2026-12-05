@@ -252,7 +252,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     get zakat_path(tab: "accounts")
 
-    assert_select "#zakat-accounts", text: /Your belongings can pay this debt, so in the Maliki school only the part they can.t cover is subtracted/
+    assert_select "#zakat-accounts li", text: /Credit Card.*Not subtracted.*Your belongings can pay all of this debt, so none of it is subtracted/m
     assert_select "#zakat-accounts", text: /In the Maliki school their value is set against your debts first/
   end
 
@@ -262,7 +262,8 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     @user.create_zakat_profile!(methodology: "maliki")
 
     get zakat_path(tab: "accounts")
-    assert_select "#zakat-accounts", text: /Not counted each year. Record repayments below/
+    assert_select "#zakat-accounts", text: /money you lent owes zakat once, for one year, when it is repaid/
+    assert_select "#zakat-accounts", text: /Not counted each year. Record repayments below; each one/, count: 0
     assert_select "form[action=?]", account_receipts_zakat_path(account_id: account.id, tab: "accounts")
 
     post account_receipts_zakat_path(account_id: account.id, tab: "accounts"),

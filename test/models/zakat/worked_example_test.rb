@@ -365,7 +365,8 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
     assert_includes lines["Credit card"].notes, :covered_by_belongings
     assert_includes lines["Mortgage"].notes, :covered_by_belongings
     assert_equal 0, lines["Loan to Sara"].counted
-    assert_includes lines["Loan to Sara"].notes, :receivable_on_repayment
+    assert lines["Loan to Sara"].records_repayments
+    assert_equal [ :default_treatment ], lines["Loan to Sara"].notes   # the rule itself says it counts once repaid
     assert_equal 0, lines["Wedding jewelry"].counted
     assert_equal "maliki_jewelry", lines["Wedding jewelry"].source
     assert_equal "maliki_debts", lines["Credit card"].source
@@ -408,7 +409,7 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
     result = calculate_for.()
     card = result.lines.find { |l| l.account.name == "Credit card" }
     assert_equal(-2_000, card.counted)
-    assert_includes card.notes, :covered_by_belongings
+    assert_includes card.notes, :partly_covered_by_belongings
     assert_equal 28_000, result.wealth
     assert_equal result.wealth, result.monthly.last.wealth
 

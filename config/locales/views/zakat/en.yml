@@ -89,6 +89,7 @@ en:
         on_repayment: Repayment from %{name} on %{date} (one year of zakat)
       remove: Remove
       not_counted: No zakat
+      not_subtracted: Not subtracted
     receipts:
       saved:
         one_year: Repayment recorded. One year of zakat is now added for it.
@@ -444,8 +445,8 @@ en:
       instalments_missing: Enter the instalments due in the next 12 months. Until then nothing is deducted.
       doubtful_debt: Not counted until repaid. Record repayments below.
       doubtful_debt_joins_cash: Not counted. Once repaid, the money is in your accounts and is zakated with them, so there's nothing to record here.
-      covered_by_belongings: Your belongings can pay this debt, so in the Maliki school only the part they can't cover is subtracted.
-      receivable_on_repayment: Not counted each year. Record repayments below; each one owes one year of zakat.
+      covered_by_belongings: Your belongings can pay all of this debt, so none of it is subtracted.
+      partly_covered_by_belongings: Your belongings can pay part of this debt, so only the rest is subtracted.
       no_ruling: No binding scholarly ruling exists for cryptocurrency yet.
       missing_rate: No exchange rate for this currency, so it isn't counted.
       negative_balance: This account's balance is negative (overdrawn), so it's treated as money you owe and deducted.
