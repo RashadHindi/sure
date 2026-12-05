@@ -11,7 +11,8 @@ class Zakat::Calculator
   CHART_YEARS = 2
 
   Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
-  Receipt = Data.define(:receipt, :value, :zakat)
+  # years: how many years of zakat the repayment owes (one, or each full year the debt was owed).
+  Receipt = Data.define(:receipt, :value, :years, :zakat)
   Payment = Data.define(:entry, :date, :value)
   # wealth is after subtracting unpaid_zakat, the zakat still owed that day from earlier zakat dates.
   Due = Data.define(:date, :hawl_started_on, :wealth, :unpaid_zakat, :nisab, :zakat, :paid, :tracked) do
@@ -226,7 +227,14 @@ class Zakat::Calculator
       end
     end
 
+    # Under a method where debts don't reduce zakat, what the user owes (overdrafts
+    # included) counts as nothing.
     def counted_value(account, treatment, value)
+      counted = treatment_value(account, treatment, value)
+      counted.negative? && !rules.deduct_debts? ? BigDecimal("0") : counted
+    end
+
+    def treatment_value(account, treatment, value)
       setting = settings[account.id]
       case treatment
       when "cash", "crypto", "shares_trading", "trade_goods", "gold_investment"
@@ -282,7 +290,7 @@ class Zakat::Calculator
       notes = []
       notes << :default_treatment unless setting
       notes << :long_term_percent_missing if treatment == "shares_long_term" && setting&.zakatable_percent.nil?
-      notes << :instalments_missing if treatment == "debt_long_term" && annual_instalments(account, setting).nil?
+      notes << :instalments_missing if treatment == "debt_long_term" && rules.deduct_debts? && annual_instalments(account, setting).nil?
       if treatment == "receivable" && setting && !setting.debtor_can_pay
         notes << (rules.zakat_on_debt_receipts? ? :doubtful_debt : :doubtful_debt_joins_cash)
       end
@@ -316,10 +324,11 @@ class Zakat::Calculator
       end
     end
 
-    # Collected doubtful debts get one year of zakat in the hawl they arrive,
-    # unless the method zakats them with the user's other money instead. A debt
-    # the debtor can pay is already counted every year through its balance, so
-    # repayments recorded on it would count the money twice.
+    # Collected doubtful debts owe zakat in the hawl they arrive: one year, or
+    # every full year the debt was owed, each year's zakat coming off the amount
+    # before the next. A method may instead zakat them with the user's other
+    # money. A debt the debtor can pay is already counted every year through
+    # its balance, so repayments recorded on it would count the money twice.
     def receipt_lines(tracker)
       return [] unless rules.zakat_on_debt_receipts?
 
@@ -327,8 +336,21 @@ class Zakat::Calculator
       receipts = user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account)
       receipts.select { |receipt| doubtful_debt?(receipt.account) }.map do |receipt|
         value = to_family_currency(receipt.amount, receipt.currency, receipt.received_on) || BigDecimal("0")
-        Receipt.new(receipt: receipt, value: value, zakat: (value * rules.rate).round(2))
+        years = receipt_years(receipt)
+        Receipt.new(receipt: receipt, value: value, years: years, zakat: (value * (1 - (1 - rules.rate)**years)).round(2))
       end
+    end
+
+    # Full zakat years from the debt's first record in Sure to its repayment.
+    def receipt_years(receipt)
+      return 1 if rules.debt_receipt_zakat == :one_year
+
+      owed_since = debt_started_on[receipt.account_id] || receipt.account.created_at.to_date
+      [ (receipt.received_on - owed_since).to_i / rules.hawl_days, 0 ].max
+    end
+
+    def debt_started_on
+      @debt_started_on ||= Entry.where(account_id: user.zakat_debt_receipts.select(:account_id)).group(:account_id).minimum(:date)
     end
 
     # Dues before this date are assumed settled outside the app; by default

@@ -9,6 +9,11 @@
 # zakatable; a repaid doubtful debt joins the user's money instead of owing a
 # year of zakat of its own; zakat still unpaid from an earlier zakat date is a
 # debt and is subtracted. Sources: docs/zakat/research-notes.md §13.
+#
+# "shafii" follows the Shafi'i school: gold nisab of 85 g held all year (as the
+# general method), worn jewelry exempt, debts the user owes don't reduce zakat,
+# and a repaid doubtful debt owes zakat for every year it was owed. Sources:
+# docs/zakat/research-notes.md §14.
 class Zakat::Methodology
   GOLD_NISAB_GRAMS = 85
   # 20 mithqal at the Hanafi weight of 4.374 g.
@@ -28,9 +33,10 @@ class Zakat::Methodology
       hawl_source: "jumhur_hawl",
       new_wealth_source: "tajil",
       debt_source: "aaoifi_35",
+      deduct_debts: true,
       personal_jewelry_zakatable: false,
       # A doubtful debt owes one year of zakat once it is repaid (IIFA Res. 1).
-      zakat_on_debt_receipts: true,
+      debt_receipt_zakat: :one_year,
       # Zakat left unpaid from an earlier zakat date stays owed but isn't subtracted from wealth.
       deduct_unpaid_zakat: false,
       unpaid_zakat_source: nil,
@@ -45,9 +51,10 @@ class Zakat::Methodology
       hawl_source: "hanafi_hawl",
       new_wealth_source: "hanafi_new_wealth",
       debt_source: "hanafi_debts",
+      deduct_debts: true,
       personal_jewelry_zakatable: true,
       # A repaid doubtful debt is zakated with the user's other money on the next zakat date.
-      zakat_on_debt_receipts: false,
+      debt_receipt_zakat: :none,
       # Unpaid zakat from an earlier zakat date is a debt owed to the poor, so it is subtracted until paid.
       deduct_unpaid_zakat: true,
       unpaid_zakat_source: "hanafi_unpaid_zakat",
@@ -61,6 +68,35 @@ class Zakat::Methodology
       treatment_rules: {
         "personal_jewelry" => "personal_jewelry_zakatable",
         "receivable" => "receivable_hanafi"
+      }
+    },
+    "shafii" => {
+      nisab_grams: GOLD_NISAB_GRAMS,
+      nisab_source: "shafii_nisab",
+      hawl_continuity: :throughout,
+      hawl_source: "jumhur_hawl",
+      new_wealth_source: "tajil",
+      debt_source: "shafii_debts",
+      # Debts don't cancel or reduce zakat (the strongest Shafi'i position, Mughni al-Muhtaj).
+      deduct_debts: false,
+      personal_jewelry_zakatable: false,
+      # Once repaid, a doubtful debt owes zakat for every full year it was owed.
+      debt_receipt_zakat: :every_year,
+      # Like other debts, unpaid zakat isn't subtracted; it stays owed.
+      deduct_unpaid_zakat: false,
+      unpaid_zakat_source: nil,
+      treatment_sources: {
+        "cash" => "shafii_paper_money",
+        "personal_jewelry" => "shafii_jewelry",
+        "receivable" => "shafii_receivables",
+        "debt_current" => "shafii_debts",
+        "debt_long_term" => "shafii_debts"
+      },
+      treatment_rules: {
+        "personal_jewelry" => "personal_jewelry_shafii",
+        "receivable" => "receivable_shafii",
+        "debt_current" => "debt_not_deducted",
+        "debt_long_term" => "debt_not_deducted"
       }
     }
   }.freeze
@@ -92,8 +128,11 @@ class Zakat::Methodology
   def hawl_source = school[:hawl_source]
   def new_wealth_source = school[:new_wealth_source]
 
+  def deduct_debts? = school[:deduct_debts]
   def personal_jewelry_zakatable? = school[:personal_jewelry_zakatable]
-  def zakat_on_debt_receipts? = school[:zakat_on_debt_receipts]
+  # :one_year, :every_year or :none: the zakat a doubtful debt owes once repaid.
+  def debt_receipt_zakat = school[:debt_receipt_zakat]
+  def zakat_on_debt_receipts? = debt_receipt_zakat != :none
   def deduct_unpaid_zakat? = school[:deduct_unpaid_zakat]
   def unpaid_zakat_source = school[:unpaid_zakat_source]
 

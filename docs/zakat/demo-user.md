@@ -93,4 +93,12 @@ fund's 25%, the car loan's $1,000 for the next 12 months and Omar's "can't pay".
      amount: cash drops by $140 and the debt disappears.
    - Hover the Nisab and Zakatable wealth info icons: they now say 87.48 g and that jewelry counts.
    - Open the assistant: the greeting says it answers by the Hanafi method.
-8. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"
+8. **Switch the Method to Shafi'i** (nisab 85 g of gold, about $10,440, as the general method):
+   - Debts aren't subtracted: the Credit card and Car loan move to "Not counted" and wealth is
+     **$22,000** (the wedding jewelry is exempt again).
+   - The dip on 2025-03-01 still restarts the year, so the zakat date stays **2026-02-27**:
+     **$550** (2.5% × $22,000), $400 paid, **$150 still to pay**.
+   - Omar's loan was recorded on 2025-03-10 and repaid on 2026-10-01 (570 days, one full year):
+     **$10** for that year.
+   - Next zakat: **2027-02-16, $560** ($550 + $10).
+9. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"

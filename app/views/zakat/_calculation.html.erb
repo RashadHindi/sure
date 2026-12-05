@@ -6,7 +6,10 @@
     <%= render "zakat/equation_box", label: t(".counted"), value: zakat_money(result.zakatable_assets, currency), hint: t(".counted_hint", count: result.counted_lines.size) %>
     <span class="self-center text-xl text-secondary" aria-hidden="true">−</span>
     <%= render "zakat/equation_box", label: t(".deducted"), value: zakat_money(result.deductions, currency),
-          hint: result.unpaid_zakat.positive? ? t(".deducted_hint_unpaid", count: result.deducted_lines.size) : t(".deducted_hint", count: result.deducted_lines.size) %>
+          hint: if !result.rules.deduct_debts? then t(".deducted_hint_none")
+                elsif result.unpaid_zakat.positive? then t(".deducted_hint_unpaid", count: result.deducted_lines.size)
+                else t(".deducted_hint", count: result.deducted_lines.size)
+                end %>
     <span class="self-center text-xl text-secondary" aria-hidden="true">=</span>
     <%= render "zakat/equation_box", label: t(".wealth"), value: zakat_money(result.wealth, currency), hint: t(".wealth_hint"), tooltip: zakat_term(:wealth, result.rules), strong: true %>
     <span class="self-center text-xl text-secondary" aria-hidden="true">× <%= rate %></span>

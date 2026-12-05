@@ -12,8 +12,8 @@ current as records change.
 ## Methods
 
 The user picks a method next to the zakat year at the top of the page (**Method**,
-saved on `ZakatProfile#methodology`). **General** is the default; **Hanafi** is the
-first school. Each method is a set of settings in `Zakat::Methodology::SCHOOLS`, and
+saved on `ZakatProfile#methodology`). **General** is the default; **Hanafi** and
+**Shafi'i** are the schools so far. Each method is a set of settings in `Zakat::Methodology::SCHOOLS`, and
 the calculator, the Rules tab, every account's explanation and source, and the AI
 assistant's rule book all read the chosen one.
 
@@ -55,7 +55,24 @@ against the silver nisab (612.36 g) instead; the Rules tab and the assistant sho
 as the other view. Classical Hanafi texts use the gold nisab only when someone's
 zakatable wealth is all gold; the app uses 87.48 g of gold for everyone.
 
-Maliki, Shafi'i and Hanbali are planned. A school is one more entry in
+### Shafi'i
+
+Follows the Shafi'i school. Everything not listed here is the same as the general
+method (the 85 g gold nisab held for the whole year, worn jewelry exempt, shares,
+pensions, rental property and crypto).
+
+| Rule | General | Shafi'i | Shafi'i source |
+|---|---|---|---|
+| Nisab | 85 g of gold | **85 g of gold** (20 mithqal), chosen by the user; silver (595 g), used by some contemporary Shafi'i jurists, is the other view | SeekersGuidance (Dr. Badhib) |
+| Debts you owe | Subtracted (debts due now in full, next 12 months of long-term loans) | **Not subtracted at all**, overdrawn accounts included. The strongest Shafi'i position: debt doesn't cancel or reduce zakat | Darul Iftaa Jordan (Mughni al-Muhtaj); Qibla (Shaykh Hamza Karamali) |
+| Money owed to you that the debtor can't pay | When repaid, one year of zakat | **When repaid, zakat for every full year it was owed** (counted from the loan's first record in Sure), each year's zakat taken off the amount before the next | SeekersGuidance (al-Umm; al-Hawi; al-Mawsu'a); Qibla (Shaykh Amjad Rasheed) |
+| Money gained during the year | Counted on the zakat date as paying early | Same calculation; the Shafi'i school gives it its own year and allows paying early | dorar.net |
+| Unpaid zakat from earlier years | Stays owed | Stays owed (inferred: debts aren't subtracted in the school; no direct fatwa found) | — |
+
+Under Shafi'i, debt cards sit in "Not counted" with the reason, the long-term loan
+instalment field is hidden, and the repayment card says how many years were counted.
+
+Maliki and Hanbali are planned. A school is one more entry in
 `Zakat::Methodology::SCHOOLS`, plus its sources in `Zakat::SOURCES` and its other
 views in `Zakat::RuleBook`.
 
@@ -139,7 +156,7 @@ zakat date.
 
 | Piece | Role |
 |---|---|
-| `Zakat::Methodology` | The rule set of each method (`SCHOOLS`: general, hanafi): nisab grams and metal, rate and hawl length per year type, hawl continuity, jewelry, zakat on repaid doubtful debts, debt deduction, and the source and explanation of each account treatment. |
+| `Zakat::Methodology` | The rule set of each method (`SCHOOLS`: general, hanafi, shafii): nisab grams and metal, rate and hawl length per year type, hawl continuity, jewelry, zakat on repaid doubtful debts, debt deduction, and the source and explanation of each account treatment. |
 | `Zakat::Treatment` | Per-account treatments, defaults from account type, subtype and name, and their sources. |
 | `Zakat::HawlTracker` | Pure engine: walks daily wealth against daily nisab and emits `due` and `reset` events. Unit-tested on its own. |
 | `Zakat::Calculator` | Builds the daily series from balances (forward-filled, converted at month-end rates), applies treatments, runs the tracker and returns a `Result`. |
@@ -171,7 +188,8 @@ those accounts. No existing data or permission is changed.
 
 ## Not supported (known limits)
 
-- The Maliki, Shafi'i and Hanbali methods (planned), and the silver nisab.
+- The Maliki and Hanbali methods (planned), and the silver nisab.
+- Under Shafi'i: trade goods valued only at the end of the year, and gold and silver not combined to reach the nisab.
 - Livestock, crops and fruit, minerals (rikaz), and zakat al-fitr.
 - Business (company) zakat. Inventory and receivables can be approximated by
   marking accounts as trade goods or money owed to you.

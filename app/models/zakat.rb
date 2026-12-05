@@ -92,6 +92,31 @@ module Zakat
       summary: "Zakat owed from earlier years and not yet paid is a debt, so it is subtracted from zakatable wealth until it is paid.",
       url: "https://islamqa.org/hanafi/qibla-hanafi/36185/is-unpaid-zakat-from-previous-years-treated-as-a-liability/"
     },
+    "shafii_nisab" => {
+      title: "Shafi'i school: nisab of 20 mithqal of gold, 85 g (SeekersGuidance, Shaykh Dr. Muhammad Abu Bakr Badhib)",
+      summary: "20 mithqal is 85 g of pure gold and 200 dirhams is 595 g of silver. Contemporary scholars differ on which measures paper money; some Shafi'i jurists use silver.",
+      url: "https://seekersguidance.org/answers/shafii-fiqh/how-is-zakat-on-wealth-calculated-shaykh-dr-muhammad-abu-bakr-badhib/"
+    },
+    "shafii_paper_money" => {
+      title: "Zakat on paper money in the Shafi'i school (SeekersGuidance, Shaykh Farid Dingle)",
+      summary: "Paying zakat on paper money is obligatory in the Shafi'i school: it has taken the place of gold and silver.",
+      url: "https://seekersguidance.org/answers/shafii-fiqh/proof-zakat-fiat-currency-shafii-fiqh/"
+    },
+    "shafii_debts" => {
+      title: "Shafi'i school on debts you owe (Mughni al-Muhtaj; Darul Iftaa Jordan)",
+      summary: "In the strongest Shafi'i position, debts don't cancel or reduce zakat, even when they exceed what you own.",
+      url: "https://islamqa.org/shafii/darul-iftaa-jordan/226013/"
+    },
+    "shafii_receivables" => {
+      title: "Shafi'i school on money owed to you (al-Umm; al-Hawi al-Kabir; al-Mawsu'a al-Fiqhiyya, via SeekersGuidance)",
+      summary: "A debt owed by a solvent, willing debtor is zakatable whether collected or not. A debt that can't be collected owes nothing until repaid, then zakat for the years it was owed.",
+      url: "https://seekersguidance.org/answers/shafii-fiqh/is-zakat-obligatory-on-debts-that-are-not-expected-to-be-repaid/"
+    },
+    "shafii_jewelry" => {
+      title: "Shafi'i school on jewelry (Darul Iftaa Jordan)",
+      summary: "A woman's jewelry kept for wearing isn't zakatable unless it is hoarded. Gold kept as savings is zakatable.",
+      url: "https://islamqa.org/shafii/darul-iftaa-jordan/226236/womans-jewelry-isnt-liable-for-zakah-unless-hoarded/"
+    },
     "hanafi_jewelry" => {
       title: "Hanafi school on gold and silver jewelry",
       summary: "Gold and silver are zakatable whether worn as jewelry or kept as savings.",

@@ -181,3 +181,23 @@ Hanafi fatwa sources, used by `Zakat::Methodology::SCHOOLS["hanafi"]`. They are 
 **Not modelled:** the Hanafi rule that someone whose zakatable wealth is all gold uses the gold nisab
 while mixed wealth uses the lower nisab; and the separate medium/weak debt tiers (the user unticks
 "can pay" for those, which the account's explanation says).
+
+## 14. The Shafi'i method as built (checked 2026-12-05)
+
+Shafi'i fatwa sources, used by `Zakat::Methodology::SCHOOLS["shafii"]`. Fatwa-site answers (verified
+secondary); the classical references they cite were not opened.
+
+| Rule | Shafi'i position | Source |
+|---|---|---|
+| Nisab | Gold 20 mithqal = **85 g**; silver 200 dirhams = 595 g. For paper money contemporary scholars differ: gold (al-Azhar, al-Qaradawi), silver (Qadi Abd al-Rahman Bakir al-Hadrami, a contemporary Shafi'i jurist; Sa'id Sabiq), or the lower of the two. **The app uses gold, at the user's choice** | SeekersGuidance, Dr. Muhammad Abu Bakr Badhib: https://seekersguidance.org/answers/shafii-fiqh/how-is-zakat-on-wealth-calculated-shaykh-dr-muhammad-abu-bakr-badhib/ |
+| Paper money | Zakatable in the Shafi'i school (al-Nawawi's wording against non-gold/silver coins predates paper money as currency) | SeekersGuidance, Shaykh Farid Dingle: https://seekersguidance.org/answers/shafii-fiqh/proof-zakat-fiat-currency-shafii-fiqh/ |
+| Hawl | Nisab must last the whole year; any drop restarts it (as the majority) | §3 |
+| Money gained during the year | Its own year; paying it early with the main zakat is allowed | dorar.net/feqhia/2432 (§4) |
+| Debts you owe | **Not subtracted.** The strongest (adh-har) Shafi'i position: debt doesn't exempt from or reduce zakat, even when debts exceed assets (Mughni al-Muhtaj; al-Minhaj al-Qawim) | Darul Iftaa Jordan: https://islamqa.org/shafii/darul-iftaa-jordan/226013/ ; Qibla, Shaykh Hamza Karamali: https://islamqa.org/shafii/qibla-shafii/33932/zakat-debts-zakat-and-sadaqa/ |
+| Money owed to you | Solvent, willing debtor: zakat due whether collected or not (al-Mawardi, al-Hawi). Insolvent or procrastinating debtor: nothing until repaid, then zakat **for the years it was owed** ("the more correct opinion of Shafi'i", al-Mawsu'a al-Fiqhiyya; al-Umm). Each year's zakat is taken off before the next (250, then 243.75 on 10,000) | SeekersGuidance, Dr. Badhib: https://seekersguidance.org/answers/shafii-fiqh/is-zakat-obligatory-on-debts-that-are-not-expected-to-be-repaid/ ; Qibla, Shaykh Amjad Rasheed (no school named on the page): https://islamqa.org/shafii/qibla-shafii/33536/on-repaid-debt-am-i-obliged-to-pay-zakat-on-it-how-do-i-calculate-the-amount/ |
+| Jewelry | A woman's jewelry kept for wearing isn't zakatable unless hoarded | Darul Iftaa Jordan: https://islamqa.org/shafii/darul-iftaa-jordan/226236/womans-jewelry-isnt-liable-for-zakah-unless-hoarded/ (title read; body not opened) |
+| Unpaid zakat from earlier years | No direct Shafi'i answer found (Qibla 33540 doesn't address it). The app keeps it owed and doesn't subtract it, inferred from debts not reducing zakat | — |
+
+**Not modelled:** trade goods valued only at the end of the year; gold and silver not combined to
+reach the nisab; the years of a repaid doubtful debt are counted from the loan's first record in Sure,
+not the day it was lent.

@@ -174,6 +174,40 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-zakat-assistant-method-value=general]"
   end
 
+  test "the Shafi'i method shows debts as not deducted on every tab" do
+    @user.zakat_account_settings.create!(account: accounts(:loan), treatment: "debt_long_term")
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "shafii" } }
+    assert_equal "shafii", @user.reload.zakat_profile.methodology
+
+    get zakat_path
+
+    assert_select "h1 + *", text: /Shafi'i method/
+    assert_select "select[name='zakat_profile[methodology]'] option[selected][value=shafii]"
+    assert_match "the value of 85 g of gold, priced every day", response.body
+    assert_match "Debts aren&#39;t subtracted in the Shafi&#39;i school", response.body
+    assert_select "#zakat-accounts", text: /In the Shafi'i school debts don't reduce zakat on what you hold/
+    assert_select "input[name='zakat_account_setting[annual_due_amount]']", count: 0
+    assert_select "[role=tabpanel][data-id=calculation]", text: /not subtracted by your method/
+    assert_select "[role=tabpanel][data-id=rules]", text: /Debts are not deducted/
+    assert_select "[role=tabpanel][data-id=rules]", text: /doesn't add gold to silver/
+    assert_select "[role=tabpanel][data-id=rules] a[href*=?]", "darul-iftaa-jordan/226013"
+    assert_select "[data-zakat-assistant-method-value=shafii]"
+  end
+
+  test "under the Shafi'i method a repaid doubtful debt counts the years it was owed" do
+    account = accounts(:other_asset)
+    @user.zakat_account_settings.create!(account: account, treatment: "receivable", debtor_can_pay: false)
+    @user.create_zakat_profile!(methodology: "shafii")
+
+    post account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
+         params: { zakat_debt_receipt: { amount: 100, received_on: Date.current } }
+    assert_equal "Repayment recorded. Zakat for the years it was owed is now added for it.", flash[:notice]
+
+    get zakat_path(tab: "accounts")
+    assert_select "#zakat-group-receipts", text: /Zakat on repaid debts for the years they were owed/
+    assert_select "#zakat-accounts", text: /Repayment of doubtful debt from #{account.name}/
+  end
+
   test "under the Hanafi method a doubtful debt has no repayment to record" do
     account = accounts(:other_asset)
     @user.zakat_account_settings.create!(account: account, treatment: "receivable", debtor_can_pay: false)

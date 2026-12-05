@@ -73,7 +73,7 @@
     <section class="rounded-xl border p-4 bg-success/5 border-success/20 <%= hide_when_empty %>" aria-labelledby="zakat-group-receipts">
       <div class="flex items-start gap-2 mb-3">
         <%= icon "hand-coins", size: "md", color: "success" %>
-        <h3 id="zakat-group-receipts" class="text-sm font-semibold text-primary"><%= t(".groups.receipts") %></h3>
+        <h3 id="zakat-group-receipts" class="text-sm font-semibold text-primary"><%= t(".groups.receipts.#{result.rules.debt_receipt_zakat}") %></h3>
       </div>
       <ul class="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
         <% result.receipts.each do |receipt_line| %>
@@ -81,8 +81,8 @@
           <%= tag.li class: "bg-container rounded-xl shadow-border-xs p-4 flex items-start justify-between gap-3 text-sm",
                      data: { providers_filter_target: "card", provider_name: account.name.downcase, provider_kind: "counted" } do %>
             <div class="space-y-1">
-              <p class="text-primary"><%= t(".receipt_line", name: account.name, date: format_date(receipt_line.receipt.received_on)) %></p>
-              <p class="text-xs text-subdued"><%= zakat_source_link("iifa_1") %></p>
+              <p class="text-primary"><%= t(".receipt_line.#{result.rules.debt_receipt_zakat}", name: account.name, date: format_date(receipt_line.receipt.received_on), count: receipt_line.years) %></p>
+              <p class="text-xs text-subdued"><%= zakat_source_link(result.rules.treatment_source("receivable")) %></p>
             </div>
             <div class="flex flex-col items-end gap-1 shrink-0">
               <span class="font-semibold text-primary privacy-sensitive">+<%= zakat_money(receipt_line.zakat, result.currency) %></span>

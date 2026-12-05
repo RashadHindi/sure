@@ -29,7 +29,7 @@ calculation the page shows; the assistant only reads it and explains it.
 4. **Searches the web for what the rule book doesn't cover**, when the model supports it,
    and marks each result "From the web, please verify" with its link.
 5. **Follows the user's method.** The instructions name the method picked on the Zakat
-   page (General or Hanafi) on every message, and the rule book and result are for that
+   page (General, Hanafi or Shafi'i) on every message, and the rule book and result are for that
    method, including each account's rule. Other methods' rules appear only as other views.
    If the user switches method mid-chat, the next answer uses the new one. The zakat
    greeting names the method and reloads when it changes.

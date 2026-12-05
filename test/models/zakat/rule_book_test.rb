@@ -63,6 +63,30 @@ class Zakat::RuleBookTest < ActiveSupport::TestCase
     assert_empty Zakat::RuleBook::HANAFI_OTHER_VIEWS.keys - book.rules.map(&:key)
   end
 
+  test "the Shafi'i rule book states the Shafi'i rules and lists the general rules as other views" do
+    book = Zakat::RuleBook.new(Zakat::Methodology.for("shafii"))
+    rules = book.rules.index_by(&:key)
+
+    assert_match "85 g of gold", rules["nisab"].app_rule
+    assert_match "One day below nisab restarts the year", rules["hawl_continuity"].app_rule
+    assert_match "has its own year in the Shafi'i school", rules["new_wealth_and_paying_early"].app_rule
+    assert_match "Debts are not subtracted", rules["debts_you_owe"].app_rule
+    assert_match "for every full year it was owed", rules["debts_owed_to_you"].app_rule
+    assert_match "exempt", rules["jewelry"].app_rule
+    assert_equal "shafii_debts", rules["debts_you_owe"].source_key
+    assert_equal "shafii_jewelry", rules["jewelry"].source_key
+    assert rules["debts_you_owe"].other_views.any? { |v| v.held_by.start_with?("AAOIFI") }
+    assert_not rules["debts_you_owe"].other_views.any? { |v| v.held_by.start_with?("Shafi'i") }
+    assert rules["debts_owed_to_you"].other_views.any? { |v| v.held_by.start_with?("IIFA Resolution 1") }
+    assert rules["nisab"].other_views.any? { |v| v.view.include?("595 g") }
+
+    sourced, unsourced = book.rules.partition(&:source_key)
+    assert_equal [ "unpaid_zakat" ], unsourced.map(&:key)
+    sourced.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
+    book.treatments.each { |t| assert t[:rule].present?, "#{t[:key]} has no rule text" }
+    assert_empty Zakat::RuleBook::SHAFII_OTHER_VIEWS.keys - book.rules.map(&:key)
+  end
+
   test "lists other schools' views next to the app's rule" do
     jewelry = @book.to_h[:rules].find { |r| r[:topic] == "Jewelry" }
 

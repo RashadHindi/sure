@@ -240,6 +240,62 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
     assert_nil general.hawl_due_on
   end
 
+  # Shafi'i: nisab 85 g x $100 = $8,500 held all year (the dip still restarts
+  # it); debts aren't subtracted; worn jewelry is exempt; Khalid's loan was
+  # owed one full year (2025-06-01 to 2026-09-01, 457 days).
+  test "under the Shafi'i method debts aren't subtracted and jewelry is exempt" do
+    @user.create_zakat_profile!(methodology: "shafii")
+
+    result = calculate
+    counted = result.lines.to_h { |line| [ line.account.name, line.counted.to_i ] }
+
+    assert_equal 8_500, result.nisab
+    assert_equal [ Date.new(2025, 5, 1) ], result.resets.map(&:date)
+    assert_equal 0, counted["Credit card"]
+    assert_equal 0, counted["Mortgage"]
+    assert_equal 0, counted["Wedding jewelry"]
+    assert_equal "shafii_debts", result.lines.find { |l| l.account.name == "Mortgage" }.source
+
+    due = result.dues.sole
+    assert_equal Date.new(2026, 5, 21), due.date
+    assert_equal 42_500, due.wealth                           # 42,500 assets, nothing subtracted
+    assert_equal BigDecimal("1062.5"), due.zakat              # 2.5% x 42,500
+    assert_equal BigDecimal("462.5"), result.outstanding      # 1,062.50 - 600
+
+    assert_equal 0, result.deductions
+    assert_equal 42_900, result.wealth
+    assert_equal BigDecimal("1072.5"), result.projected_zakat # 2.5% x 42,900
+    receipt = result.receipts.sole
+    assert_equal 1, receipt.years
+    assert_equal BigDecimal("25"), receipt.zakat              # 2.5% x 1,000, one year
+    assert_equal BigDecimal("1097.5"), result.next_zakat      # 1,072.50 + 25
+  end
+
+  # A doubtful loan recorded from 2022-01-01 and $1,000 of it repaid on
+  # 2026-11-30, 1,794 days later: 5 full lunar years. Each year's zakat comes
+  # off before the next: 25 + 24.375 + 23.765625 + 23.17148 + 22.59220 = 118.90.
+  test "under the Shafi'i method a repaid doubtful debt owes zakat for every year it was owed" do
+    family = Family.create!(name: "Zayd", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    user = User.create!(family: family, email: "zayd-#{SecureRandom.hex(4)}@example.com", password: "testpassword123", role: :admin)
+    user.create_zakat_profile!(methodology: "shafii")
+    cash = account("Cash", Depository.new, 10_000, Date.new(2024, 1, 1), family: family, user: user)
+    loan = account("Loan to Bakr", OtherAsset.new, 2_000, Date.new(2022, 1, 1), family: family, user: user)
+    transaction(cash, Date.new(2026, 11, 30), -1_000)
+    transaction(loan, Date.new(2026, 11, 30), 1_000)
+    user.zakat_account_settings.create!(account: loan, treatment: "receivable", debtor_can_pay: false)
+    user.zakat_debt_receipts.create!(account: loan, amount: 1_000, currency: "USD", received_on: Date.new(2026, 11, 30))
+    family.accounts.each { |a| Balance::Materializer.new(a.reload, strategy: :forward).materialize_balances }
+
+    receipt = Zakat::Calculator.new(user.reload, as_of: AS_OF).result.receipts.sole
+    assert_equal 5, receipt.years
+    assert_equal BigDecimal("118.9"), receipt.zakat
+
+    user.zakat_profile.update!(methodology: "general")
+    receipt = Zakat::Calculator.new(user.reload, as_of: AS_OF).result.receipts.sole
+    assert_equal 1, receipt.years
+    assert_equal BigDecimal("25"), receipt.zakat
+  end
+
   test "the general method doesn't subtract unpaid zakat" do
     result = calculate
 

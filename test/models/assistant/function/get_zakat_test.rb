@@ -45,4 +45,16 @@ class Assistant::Function::GetZakatTest < ActiveSupport::TestCase
     assert_match "subtracted from zakatable wealth", topics["Zakat you haven't paid yet"]
     assert_equal "$0.00", hanafi[:unpaid_zakat_subtracted]
   end
+
+  test "under the Shafi'i method debts are explained as not subtracted" do
+    @user.create_zakat_profile!(methodology: "shafii")
+
+    result = Assistant::Function::GetZakat.new(@user.reload).call
+    loan = result[:accounts].find { |a| a[:name] == accounts(:loan).name }
+
+    assert_equal "Shafi'i method", result[:methodology][:name]
+    assert_equal "$0.00", loan[:counted]
+    assert_match "In the Shafi'i school debts don't reduce zakat", loan[:rule]
+    assert_equal "$0.00", result[:deducted_debts]
+  end
 end

@@ -25,6 +25,9 @@ class Zakat::AssistantPromptTest < ActiveSupport::TestCase
 
     assert_match "The user's zakat method: Hanafi method.", instructions
     assert_match "20 mithqal of gold", instructions
+
+    @user.zakat_profile.update!(methodology: "shafii")
+    assert_match "The user's zakat method: Shafi'i method.", Assistant.config_for(@zakat_chat.reload)[:instructions]
   end
 
   test "a general chat keeps the full assistant and never gets web search" do

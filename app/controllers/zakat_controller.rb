@@ -34,7 +34,8 @@ class ZakatController < ApplicationController
     receipt = Current.user.zakat_debt_receipts.new(receipt_params.merge(account: account, currency: account.currency))
 
     if receipt.save
-      redirect_to return_path, notice: t("zakat.receipts.saved")
+      rules = (Current.user.zakat_profile || ZakatProfile.new).methodology_rules
+      redirect_to return_path, notice: t("zakat.receipts.saved.#{rules.debt_receipt_zakat}")
     else
       redirect_to return_path, alert: receipt.errors.full_messages.to_sentence
     end

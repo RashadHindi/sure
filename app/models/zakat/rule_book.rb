@@ -141,7 +141,37 @@ class Zakat::RuleBook
     ]
   ).freeze
 
-  OTHER_VIEWS_BY_METHOD = { "general" => OTHER_VIEWS, "hanafi" => HANAFI_OTHER_VIEWS }.freeze
+  # The Shafi'i method keeps the general method's nisab, hawl and jewelry rules, so those
+  # topics keep the general other views; where it follows the Shafi'i view, the
+  # general method's rule becomes the other view.
+  SHAFII_OTHER_VIEWS = OTHER_VIEWS.merge(
+    "nisab" => [
+      View.new(held_by: "Some contemporary Shafi'i jurists (e.g. Qadi Abd al-Rahman Bakir al-Hadrami)",
+               view: "Paper money is measured against the silver nisab, 595 g (200 dirhams), as it is more cautious for the poor. Today that is a much lower threshold.",
+               source: "https://seekersguidance.org/answers/shafii-fiqh/how-is-zakat-on-wealth-calculated-shaykh-dr-muhammad-abu-bakr-badhib/"),
+      *OTHER_VIEWS["nisab"]
+    ],
+    "new_wealth_and_paying_early" => [
+      View.new(held_by: "Hanafi school",
+               view: "Money gained during the year joins the nisab already held and is zakated with it on the same date, with no year of its own.",
+               source: "https://seekersguidance.org/answers/zakat/must-i-pay-zakat-on-assets-that-i-acquired-at-the-end-of-the-year"),
+      *OTHER_VIEWS["new_wealth_and_paying_early"].reject { |v| v.held_by.start_with?("Shafi'i") }
+    ],
+    "debts_you_owe" => [
+      View.new(held_by: "AAOIFI Shari'ah Standard 35 (the general method)",
+               view: "Debts due now are subtracted in full; for long-term loans only the instalments due in the next 12 months.",
+               source: "https://aaoifi.com/shariaa-standards-3/?lang=en"),
+      *OTHER_VIEWS["debts_you_owe"].reject { |v| v.held_by.start_with?("Shafi'i") }
+    ],
+    "debts_owed_to_you" => [
+      View.new(held_by: "IIFA Resolution 1 (1/2) (the general method)",
+               view: "A debt owed by an insolvent or procrastinating debtor owes one year of zakat once it is received.",
+               source: "https://iifa-aifi.org/en/32192.html"),
+      *OTHER_VIEWS["debts_owed_to_you"]
+    ]
+  ).freeze
+
+  OTHER_VIEWS_BY_METHOD = { "general" => OTHER_VIEWS, "hanafi" => HANAFI_OTHER_VIEWS, "shafii" => SHAFII_OTHER_VIEWS }.freeze
 
   LIMITS = [
     "This is an estimate from the user's records, not a fatwa. Personal cases should go to a qualified scholar.",
@@ -170,7 +200,11 @@ class Zakat::RuleBook
       rule("hawl_continuity", "Zakat year (hawl) continuity", hawl_rule_text, m.hawl_source),
       rule("new_wealth_and_paying_early", "Money gained during the year", new_wealth_rule_text, m.new_wealth_source),
       rule("debts_you_owe", "Debts you owe",
-           "Debts due now are subtracted in full. For long-term loans only the instalments due in the next #{m.long_term_debt_months} months are subtracted.",
+           if m.deduct_debts?
+             "Debts due now are subtracted in full. For long-term loans only the instalments due in the next #{m.long_term_debt_months} months are subtracted."
+           else
+             "Debts are not subtracted: what the user owes doesn't reduce zakat on what they hold, even when debts exceed their assets. Overdrawn accounts count as nothing."
+           end,
            m.debt_source),
       rule("unpaid_zakat", "Zakat you haven't paid yet",
            if m.deduct_unpaid_zakat?
@@ -242,8 +276,11 @@ class Zakat::RuleBook
     end
 
     def new_wealth_rule_text
-      if methodology.key == "hanafi"
+      case methodology.key
+      when "hanafi"
         "One zakat date: money gained during the year joins the wealth already held and is zakated with it on that date, even if it was held for less than a year."
+      when "shafii"
+        "One zakat date: zakat is paid on all wealth held that day. Money gained during the year has its own year in the Shafi'i school, so paying it on that date counts as paying early, which the school allows."
       else
         "One zakat date: zakat is paid on all wealth held that day, including money gained during the year. For money held less than a year this counts as paying early."
       end
