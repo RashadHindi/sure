@@ -8,8 +8,8 @@ Arriving on the page always starts at that greeting; earlier zakat chats are in 
 list (`/chats?kind=zakat`, **All chats** in a zakat chat), whose menu starts new zakat
 chats. Leaving the page always puts the general assistant back, with its own last chat and
 a list without zakat chats. The page is kept out of Turbo's cache so its assistant links
-are never stale (a deleted chat is never asked for again). The **Ask AI** button in the page header opens
-the sidebar (on phones, which have no sidebar, the zakat chat page).
+are never stale (a deleted chat is never asked for again). On phones, which have no sidebar, an **Ask AI**
+button in the page header opens the zakat chat page instead.
 
 The AI never calculates. Every figure comes from `Zakat::Calculator`, the same
 calculation the page shows; the assistant only reads it and explains it.

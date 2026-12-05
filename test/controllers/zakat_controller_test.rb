@@ -27,7 +27,8 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-testid=zakat-tabs] [role=tab]", text: "Ask AI", count: 0
     assert_select "[data-controller='zakat-assistant'][data-zakat-assistant-zakat-url-value=?]", new_chat_path(kind: "zakat")
     assert_select "[data-zakat-assistant-general-url-value=?]", chats_path
-    assert_select "button[data-action='app-layout#openRightSidebar']", text: /Ask AI/
+    assert_select "button[data-action='app-layout#openRightSidebar']", count: 0
+    assert_select ".lg\\:hidden a[href=?]", new_chat_path(kind: "zakat"), text: /Ask AI/
     assert_select "textarea", count: 0
   end
 
@@ -55,7 +56,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     get zakat_path
 
-    assert_select "[data-action='app-layout#openRightSidebar']", count: 0
+    assert_select "a[href=?]", new_chat_path(kind: "zakat"), count: 0
   end
 
   test "opens the tab named in the URL" do

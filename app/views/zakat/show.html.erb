@@ -27,10 +27,7 @@
         </span>
       <% end %>
       <% if Current.family.assistant_enabled? %>
-        <%# Desktop opens the assistant sidebar, which is in zakat mode on this page; phones have no sidebar. %>
-        <span class="hidden lg:block">
-          <%= render DS::Button.new(text: t(".ask_ai"), icon: "sparkles", variant: :outline, data: { action: "app-layout#openRightSidebar" }) %>
-        </span>
+        <%# Phones have no assistant sidebar, and their Assistant tab opens general chats. %>
         <span class="lg:hidden">
           <%= render DS::Link.new(text: t(".ask_ai"), icon: "sparkles", variant: :outline, href: new_chat_path(kind: "zakat")) %>
         </span>
