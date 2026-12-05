@@ -13,7 +13,7 @@
 # "maliki" follows the Maliki school: gold nisab of 85 g held all year, worn
 # jewelry exempt, a debt subtracted only by what the user's belongings (home,
 # car, personal items, rental property, money lent) can't cover (long-term loans
-# by the next 12 months of instalments, as the user chose), unpaid zakat
+# by the next 12 months of instalments, as we chose), unpaid zakat
 # subtracted in full, and money lent owes one year of zakat once repaid instead
 # of being counted every year. Sources: docs/zakat/research-notes.md §16.
 #
@@ -23,7 +23,7 @@
 # docs/zakat/research-notes.md §14.
 #
 # "hanbali" follows the Hanbali school: gold nisab of 85 g held all year (as the
-# general method; the user chose gold over silver), worn jewelry exempt, debts
+# general method; we chose gold over silver), worn jewelry exempt, debts
 # subtracted (long-term loans by the next 12 months of instalments, as the user
 # chose, where the school's texts subtract the whole debt), unpaid zakat from an
 # earlier zakat date subtracted as a debt, and a repaid doubtful debt owes zakat

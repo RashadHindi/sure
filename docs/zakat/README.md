@@ -50,7 +50,7 @@ steps and limits, and each account's explanation and source. Under Hanafi, a dou
 has no repayment form (repaid money is already in the user's accounts), and when wealth is
 below nisab today but the zakat year is still running, the page says so and gives the date
 nisab is checked again instead of a $0 zakat.
-The user chose the gold nisab for the Hanafi method. Many Hanafi muftis measure money
+We chose the gold nisab for the Hanafi method. Many Hanafi muftis measure money
 against the silver nisab (612.36 g) instead; the Rules tab and the assistant show that
 as the other view. Classical Hanafi texts use the gold nisab only when someone's
 zakatable wealth is all gold; the app uses 87.48 g of gold for everyone.
@@ -81,7 +81,7 @@ year, worn jewelry exempt, shares, pensions, rental property and crypto).
 | Rule | General | Hanbali | Hanbali source |
 |---|---|---|---|
 | Nisab | 85 g of gold | **85 g of gold** (20 mithqal), chosen by the user; the Saudi Permanent Committee and Ibn Baz use whichever of gold and silver is lower (today silver, 595 g), shown as the other view | al-Mughni; IslamQA 370380 |
-| Debts you owe | Subtracted (debts due now in full, next 12 months of long-term loans) | Same calculation. The school subtracts debts by their amount (Zad al-Mustaqni'); its texts subtract the **whole** long-term debt, but the user chose the next 12 months (AAOIFI), so the full-debt rule is the other view | Zad al-Mustaqni' (Sharh, al-Mushayqih, Islamweb); al-Mughni |
+| Debts you owe | Subtracted (debts due now in full, next 12 months of long-term loans) | Same calculation. The school subtracts debts by their amount (Zad al-Mustaqni'); its texts subtract the **whole** long-term debt, but we chose the next 12 months (AAOIFI), so the full-debt rule is the other view | Zad al-Mustaqni' (Sharh, al-Mushayqih, Islamweb); al-Mughni |
 | Zakat still unpaid from an earlier zakat date | Stays owed; not subtracted | **Subtracted as a debt** until paid, as under Hanafi. Ahmad: pay 25 on 1,000 for the first year, "then each year on what remains". Ibn Aqil's contrary view is the other view | al-Mughni |
 | Money owed to you that the debtor can't pay | When repaid, one year of zakat | **When repaid, zakat for every full year it was owed** (as under Shafi'i): Zad al-Mustaqni' makes no difference between a solvent debtor and any other | Zad al-Mustaqni'; al-Mughni |
 | Money gained during the year | Counted on the zakat date as paying early | Same calculation; the Hanbali school gives it its own year and allows paying early once nisab is held | al-Mughni; dorar.net |
@@ -232,16 +232,16 @@ those accounts. No existing data or permission is changed.
 ## Not supported (known limits)
 
 - The silver nisab.
-- Under Maliki: an occasional seller's goods zakated once when sold (the app values goods held for sale every year), profit joining the year of a principal that was below the nisab, the one-month limit on paying early (payments made earlier still count toward the next zakat date), a loan whose collection was delayed to avoid zakat owing every past year, and long-term loans counted in full (the user chose the next 12 months).
+- Under Maliki: an occasional seller's goods zakated once when sold (the app values goods held for sale every year), profit joining the year of a principal that was below the nisab, the one-month limit on paying early (payments made earlier still count toward the next zakat date), a loan whose collection was delayed to avoid zakat owing every past year, and long-term loans counted in full (we chose the next 12 months).
 - Under Shafi'i: trade goods valued only at the end of the year, and gold and silver not combined to reach the nisab.
-- Under Hanbali: trade goods valued against whichever of gold and silver is better for the poor, and long-term loans subtracted in full (the user chose the next 12 months).
+- Under Hanbali: trade goods valued against whichever of gold and silver is better for the poor, and long-term loans subtracted in full (we chose the next 12 months).
 - Under Hanafi, Maliki and Hanbali, unpaid zakat is subtracted on zakat dates and from today's wealth, but a dip below nisab it causes in the middle of a year doesn't restart that year.
 - Livestock, crops and fruit, minerals (rikaz), and zakat al-fitr.
 - Business (company) zakat. Inventory and receivables can be approximated by
   marking accounts as trade goods or money owed to you.
 - Gold by karat or weight. Gold is counted at the value recorded in Sure.
 - Hijri-calendar dates in the UI, and entering a known zakat date by hand.
-- Under the general method, unpaid zakat from earlier years is not deducted as a debt from later years' wealth (the Hanafi method deducts it).
+- Under the general method, unpaid zakat from earlier years is not deducted as a debt from later years' wealth (the Hanafi, Maliki and Hanbali methods deduct it).
 - The exception that the Maliki and preferred Shafi'i views make for trade goods
   (nisab checked only at year end) is not applied separately.
 - Wealth before the first record in Sure.
