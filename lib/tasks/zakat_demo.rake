@@ -18,9 +18,9 @@ class ZakatDemo
   OPENED = Date.new(2024, 6, 1)        # Checking opens with $5,000 (below nisab)
   SALARY = Date.new(2024, 8, 1)        # +$15,000 -> $20,000, first hawl starts
   BIG_EXPENSE = Date.new(2025, 3, 1)   # -$17,000 -> $3,000, below nisab: hawl resets
-  BONUS = Date.new(2025, 3, 10)        # +$27,000 -> $30,000, new hawl starts; other accounts open
-  ZAKAT_PAID = Date.new(2026, 3, 5)    # $1,000 paid toward the $1,135 due on 2026-02-27
-  OMAR_REPAID = Date.new(2026, 10, 1)  # Omar repays $1,000 of a doubtful debt
+  BONUS = Date.new(2025, 3, 10)        # +$7,000 -> $10,000, new hawl starts; other accounts open
+  ZAKAT_PAID = Date.new(2026, 3, 5)    # $400 paid toward the $500 due on 2026-02-27
+  OMAR_REPAID = Date.new(2026, 10, 1)  # Omar repays $400 of a doubtful debt
 
   def run
     raise "Run zakat:demo in development only" if Rails.env.production?
@@ -48,32 +48,30 @@ class ZakatDemo
       checking = account("Checking", Depository.new, 5_000, OPENED)
       transaction(checking, SALARY, -15_000, "Salary")
       transaction(checking, BIG_EXPENSE, 17_000, "Car repair and tuition")
-      transaction(checking, BONUS, -27_000, "Bonus")
-      transaction(checking, ZAKAT_PAID, 1_000, "Zakat payment", category: zakat_category)
-      transaction(checking, OMAR_REPAID, -1_000, "Omar repaid part of his loan")
+      transaction(checking, BONUS, -7_000, "Bonus")
+      transaction(checking, ZAKAT_PAID, 400, "Zakat payment", category: zakat_category)
+      transaction(checking, OMAR_REPAID, -400, "Omar repaid part of his loan")
 
-      account("Savings", Depository.new, 10_000)
-      account("Brokerage", Investment.new(subtype: "brokerage"), 8_000)
-      index_fund = account("Index fund (long term)", Investment.new(subtype: "brokerage"), 20_000)
-      account("Bitcoin", Crypto.new, 2_000)
-      account("Vanguard 401(k)", Investment.new, 50_000)
-      account("Home", Property.new, 300_000)
-      account("Rental apartment", Property.new, 150_000)
-      account("Car", Vehicle.new, 20_000)
-      account("Wedding jewelry", OtherAsset.new, 6_000)
-      account("Gold bars", OtherAsset.new, 4_000)
-      account("Loan to Ahmad", OtherAsset.new, 3_000)
-      omar = account("Loan to Omar", OtherAsset.new, 1_000)
+      account("Savings", Depository.new, 6_000)
+      account("Brokerage", Investment.new(subtype: "brokerage"), 2_000)
+      index_fund = account("Index fund (long term)", Investment.new(subtype: "brokerage"), 4_000)
+      account("Bitcoin", Crypto.new, 1_000)
+      account("Gold bars", OtherAsset.new, 1_000)
+      account("Loan to Ahmad", OtherAsset.new, 1_000)
+      omar = account("Loan to Omar", OtherAsset.new, 600)
+      account("Vanguard 401(k)", Investment.new, 10_000)
+      account("Home", Property.new, 100_000)
+      account("Rental apartment", Property.new, 50_000)
+      account("Car", Vehicle.new, 10_000)
+      account("Wedding jewelry", OtherAsset.new, 2_000)
       account("Credit card", CreditCard.new, 1_000)
-      car_loan = account("Car loan", Loan.new, 12_000)
-      mortgage = account("Mortgage", Loan.new, 200_000)
+      car_loan = account("Car loan", Loan.new, 6_000)
 
       settings = @user.zakat_account_settings
       settings.create!(account: index_fund, treatment: "shares_long_term", zakatable_percent: 25)
-      settings.create!(account: car_loan, treatment: "debt_long_term", annual_due_amount: 3_600)
-      settings.create!(account: mortgage, treatment: "debt_long_term", annual_due_amount: 12_000)
+      settings.create!(account: car_loan, treatment: "debt_long_term", annual_due_amount: 1_000)
       settings.create!(account: omar, treatment: "receivable", debtor_can_pay: false)
-      @user.zakat_debt_receipts.create!(account: omar, amount: 1_000, currency: "USD", received_on: OMAR_REPAID)
+      @user.zakat_debt_receipts.create!(account: omar, amount: 400, currency: "USD", received_on: OMAR_REPAID)
       @user.create_zakat_profile!(year_basis: "lunar")
     end
 
