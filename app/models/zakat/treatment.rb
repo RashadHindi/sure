@@ -31,7 +31,7 @@ class Zakat::Treatment
     [ /jewel|necklace|ring|bracelet|حلي|ذهب للزينة/i, "personal_jewelry" ],
     [ /gold|silver|bullion|xau|ذهب|فضة/i, "gold_investment" ],
     [ /loan to|lent to|owed|owes me|iou|receivable|دين لي|سلفة/i, "receivable" ],
-    [ /pension|retire|401k|ira\b|superannuation|تقاعد/i, "retirement_locked" ],
+    [ /pension|retire|\b40[13]\s*\(?[kb]\)?|\b457\s*\(?b\)?|\b(roth|sep|simple)?\s*ira\b|\brrsp\b|\bsipp\b|superannuation|تقاعد/i, "retirement_locked" ],
     [ /rental|rent\b|إيجار/i, "rental_property" ],
     [ /for sale|flip|inventory|stock in trade|للبيع/i, "trade_goods" ]
   ].freeze

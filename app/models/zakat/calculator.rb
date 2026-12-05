@@ -245,6 +245,7 @@ class Zakat::Calculator
         else
           counted_value(account, treatment, value)
         end
+        notes << :negative_balance if account.asset? && native.negative? && counted.negative?
         notes.concat(line_notes(account, treatment))
         Line.new(account: account, treatment: treatment, source: Zakat::Treatment.source_for(treatment),
                  balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes)

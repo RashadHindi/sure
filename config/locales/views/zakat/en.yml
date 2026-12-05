@@ -40,6 +40,7 @@ en:
     summary:
       wealth: Zakatable wealth today
       assets_minus_debts: "%{assets} counted assets − %{debts} deductible debts"
+      assets_minus_debts_and_negatives: "%{assets} counted assets − %{debts} deductible debts and negative balances"
       nisab: "Nisab: %{value} (%{grams} g of gold)"
       gold_price: "Gold: %{price} per gram, as of %{date}"
       above_nisab: Above nisab
@@ -168,6 +169,7 @@ en:
       doubtful_debt: Not counted until repaid. Record repayments below.
       no_ruling: No binding scholarly ruling exists for cryptocurrency yet.
       missing_rate: No exchange rate for this currency, so it isn't counted.
+      negative_balance: This account's balance is negative (overdrawn), so it's treated as money you owe and deducted.
     warnings:
       no_gold_price: We couldn't get the gold price, so we can't check nisab yet. Try again later.
       missing_rate: "We couldn't find an exchange rate for %{value}. Accounts in that currency aren't counted."

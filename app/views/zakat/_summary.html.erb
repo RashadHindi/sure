@@ -3,7 +3,8 @@
     <p class="text-sm text-secondary"><%= t(".wealth") %></p>
     <p class="text-2xl font-semibold text-primary privacy-sensitive mt-1"><%= zakat_money(result.wealth, currency) %></p>
     <div class="text-xs text-secondary mt-3 space-y-1">
-      <p><%= t(".assets_minus_debts", assets: zakat_money(result.zakatable_assets, currency), debts: zakat_money(result.deductions, currency)) %></p>
+      <p><%= t(result.lines.any? { |l| l.notes.include?(:negative_balance) } ? ".assets_minus_debts_and_negatives" : ".assets_minus_debts",
+                 assets: zakat_money(result.zakatable_assets, currency), debts: zakat_money(result.deductions, currency)) %></p>
       <% if result.nisab %>
         <p><%= t(".nisab", value: zakat_money(result.nisab, currency), grams: result.rules.nisab_grams) %></p>
         <p><%= t(".gold_price", price: zakat_money(result.gold_price_per_gram, currency), date: result.gold_price_date ? format_date(result.gold_price_date) : "—") %></p>

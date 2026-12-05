@@ -162,6 +162,20 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal :unpaid, result.last_due.payment_status
   end
 
+  test "retirement accounts are recognised by name and a negative asset balance is labelled as a deduction" do
+    create_account("Checking", Depository.new, opening: 12_000, opened_on: @as_of - 30)
+    retirement = create_account("Vanguard 401(k)", Investment.new, opening: 50_000, opened_on: @as_of - 30)
+    overdrawn = create_account("Savings", Depository.new, opening: -2_000, opened_on: @as_of - 30)
+
+    result = calculate
+
+    assert_equal "retirement_locked", result.lines.find { |l| l.account == retirement }.treatment
+    overdrawn_line = result.lines.find { |l| l.account == overdrawn }
+    assert_includes overdrawn_line.notes, :negative_balance
+    assert_equal 2_000, result.deductions
+    assert_equal 10_000, result.wealth
+  end
+
   private
     def calculate
       Zakat::Calculator.new(@user.reload, as_of: @as_of).result
