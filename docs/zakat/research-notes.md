@@ -61,9 +61,9 @@ Compiled 2026-12-05. Scope: individual zakat on wealth (زكاة المال) for
 Classical positions, from Dar al-Ifta Egypt Fatwa 5341 (Sh. Hassan Ma'mun, 8 Sep 1955), "مذاهب الفقهاء في خصم الدين عند حساب الزكاة". Verified (secondary, Dar al-Ifta): https://www.dar-alifta.org/ar/fatwa/details/15928/
 
 - **Hanafi:** debt owed to people **prevents and reduces** zakat on all wealth **except crops and fruits**. Debts owed purely to God, such as vows and kaffarat, do not.
-- **Maliki:** debt reduces zakat on **cash (gold and silver)** unless the owner has other non-zakatable assets to set against it. It does not reduce zakat on crops, livestock or minerals. The fatwa's wording is close to this but is (unverified) on the exact condition.
+- **Maliki:** debt reduces zakat on **cash (gold and silver)** unless the owner has other non-zakatable assets to set against it. It does not reduce zakat on crops, livestock or minerals. Verified in §16 (al-Muwatta; Bidayat al-Mujtahid; al-Dhakhira).
 - **Shafi'i (azhar/new view):** debt **does not** prevent zakat at all.
-- **Hanbali:** debt that reduces wealth below nisab prevents zakat. Dar al-Ifta's text applies this to hidden wealth (cash, trade goods) and also to apparent wealth. Many Hanbali texts restrict it to hidden wealth (الأموال الباطنة), so that nuance is (unverified).
+- **Hanbali:** a debt reduces zakat by its amount, and prevents it when what remains is below nisab. Dar al-Ifta's text applies this to hidden wealth (cash, trade goods) and also to apparent wealth. Al-Mughni has one narration for hidden wealth and reports Ahmad applying it to apparent wealth too. Verified in §15 (Zad al-Mustaqni'; al-Mughni).
 - Dar al-Ifta Egypt adopts the Hanafi view.
 
 **Long-term debt, contemporary:**
@@ -201,3 +201,46 @@ secondary); the classical references they cite were not opened.
 **Not modelled:** trade goods valued only at the end of the year; gold and silver not combined to
 reach the nisab; the years of a repaid doubtful debt are counted from the loan's first record in Sure,
 not the day it was lent.
+
+## 15. The Hanbali method as built (checked 2026-12-05)
+
+Hanbali sources, used by `Zakat::Methodology::SCHOOLS["hanbali"]`. Al-Mughni was read on Arabic
+Wikisource and Zad al-Mustaqni' in Shaykh Khalid al-Mushayqih's commentary on Islamweb (primary text
+quoted on the page); the rest are fatwa-site answers.
+
+| Rule | Hanbali position | Source |
+|---|---|---|
+| Nisab | Gold 20 mithqal ("ليس عليكم في الذهب شيء حتى يبلغ عشرين مثقالا") = 85 g. For paper money the Council of Senior Scholars, the Permanent Committee and Ibn Baz use the lower of the gold and silver nisabs, which today is silver (595 g); IslamQA concludes silver. **The app uses gold, at the user's choice** | al-Mughni: https://ar.wikisource.org/wiki/المغني_-_كتاب_الزكاة ; IslamQA: https://islamqa.info/en/answers/370380 |
+| Hawl | "وإن نقص النصاب في بعض الحول ... انقطع الحول": a drop below nisab during the year breaks it (as the majority) | Zad al-Mustaqni': https://audio.islamweb.net/audio/lectures/fullcontent/347087 |
+| Money gained during the year | Its own year; paying zakat early once nisab is held is allowed (al-Mughni, "جواز تقديم الزكاة"; two narrations on paying for more than one year) | al-Mughni; dorar.net/feqhia/2432 (§4) |
+| Debts you owe | "ولا زكاة في مال من عليه دين ينقص النصاب ولو كان المال ظاهراً، وكفارة كدين". The well-known (mashhur) position: with 100,000 and a debt of 90,000, zakat on 10,000. Debts owed to Allah count like debts to people. The relied-upon narration does **not** first set the debt against belongings you could sell (al-Qadi's narration does). No "due now" limit in the texts, so long-term debts count in full; **the user chose the next 12 months (AAOIFI)** | Zad al-Mustaqni' (al-Mushayqih); al-Mughni ("لا زكاة على من كان معه مائتا درهم وعليه دين"); Alukah, Dr. Ahmad al-Khalil, "شروط الدين المانعة للزكاة": https://www.alukah.net/alaqeel/1/69778/ |
+| Unpaid zakat from earlier years | **Subtracted.** Ahmad on 1,000 dirhams unpaid for years: "يزكى في أول سنة خمسة وعشرين ثم في كل سنة بحساب ما بقي". Ibn Aqil held that a debt of zakat doesn't cancel zakat (al-Mughni prefers the first) | al-Mughni |
+| Money owed to you | "ومن كان له دين ... على مليء أو غيره أدى زكاته إذا قبضه لما مضى": zakat for all past years once received, whether the debtor was solvent or not. A solvent debtor's debt is counted every year in the app (paying before receipt is allowed); a doubtful one owes every year once repaid, each year's zakat taken off before the next | Zad al-Mustaqni'; SeekersGuidance, Dr. Muhammad Fayez Awad: https://seekersguidance.org/answers/hanafi-fiqh/which-debts-affect-zakat-for-both-debtor-and-creditor/ |
+| Jewelry | No zakat on jewelry a woman wears or lends out: the dominant Hanbali view (Ibn Qudama). Ibn Baz held worn jewelry zakatable | Islamweb 286222: https://www.islamweb.net/en/fatwa/286222/ ; Ibn Baz: https://abdurrahman.org/2015/06/13/obligation-of-paying-zakah-on-jewelry-that-is-worn-intended-to-be-worn-or-borrowed/ |
+
+**Not modelled:** trade goods valued against whichever of gold and silver is better for the poor;
+long-term debts in full (the user chose the next 12 months); the years of a repaid doubtful debt
+are counted from the loan's first record in Sure.
+
+## 16. The Maliki method as built (checked 2026-12-05)
+
+Maliki sources, used by `Zakat::Methodology::SCHOOLS["maliki"]`. Malik's al-Muwatta was read on
+sunnah.com (Book 17, Arabic and English), Ibn Rushd's Bidayat al-Mujtahid on Arabic Wikisource,
+al-Qarafi's al-Dhakhira (which quotes Ibn al-Qasim, Sanad and Ibn Rushd's al-Muqaddimat) in the
+Islamweb library, and Ibn Qudama's al-Mughni on Arabic Wikisource.
+
+| Rule | Maliki position | Source |
+|---|---|---|
+| Nisab | Twenty dinars of gold or two hundred dirhams of silver (= 85 g of gold). Gold and silver are added together to reach the nisab (Malik and Abu Hanifa; al-Shafi'i doesn't) | al-Muwatta 17 (hadith 11); Bidayat al-Mujtahid: https://ar.wikisource.org/wiki/بداية_المجتهد_-_كتاب_الزكاة |
+| Hawl | The nisab must last the year (as the majority). Profit follows the year of the money that earned it, "سواء كان الأصل نصابا أو أقل من نصاب"; other money gained (gifts, salary) has its own year | Bidayat al-Mujtahid (المسألة الثانية والثالثة) |
+| Paying early | "وأما ... جواز إخراج الزكاة قبل الحول، فإن مالكا منع ذلك". Later Maliki scholars allow it about a month before (with dislike); al-Qarafi: "لا ينبغي إخراج زكاة عين ولا ماشية قبل الحول إلا بيسير" | Bidayat al-Mujtahid; dorar.net/feqhia/2432 |
+| Debts you owe | Malik: "the man who owes a debt, and has goods which are worth enough to pay off the debt, and also has ready money which is zakatable ... pays the zakat on the ready money". Ibn Rushd: "الدين يمنع الزكاة الناض فقط إلا أن يكون له عروض فيها وفاء من دينه". Al-Dhakhira: the debt is set against "كل ما يباع عليه في دين الفلس", including debts owed to him that he expects to collect; debts due now or later ("حالة أو مؤجلة") both count. **The user chose the next 12 months for long-term loans (AAOIFI)** | al-Muwatta 17 (hadith 19): https://sunnah.com/malik/17 ; al-Dhakhira: https://islamweb.net/ar/library/content/92/302/ |
+| Unpaid zakat from earlier years | Ibn al-Qasim (via Ibn Rushd's al-Muqaddimat, quoted in al-Dhakhira): "دين يسقطها وإن كان له عروض تفي به، وهو دين الزكاة": a debt of zakat cancels zakat even when goods could pay it. Sanad reports the well-known position among Ibn al-Qasim's followers as setting it against goods like other debts (the other view). Ibn Qudama gives Ahmad's 1,000-dirham rule ("ثم في كل سنة بحساب ما بقي") and adds "وهذا قول مالك والشافعي" | al-Dhakhira; al-Mughni |
+| Money owed to you | Malik: "the lender of it does not pay zakat on it until he gets it back. Even if it stays with the borrower for a number of years ... the lender only has to pay zakat on it once." Ibn Rushd: "يزكيه لحول واحد وإن أقام عند المديان سنين إذا كان أصله عن عوض"; an inheritance owed to you starts a new year. Dar al-Ifta (citing al-Dasuqi): one year whether the debt was hoped for or not; if collection was delayed to avoid zakat, Ibn al-Qasim has it owe every past year | al-Muwatta 17 (hadith 19); Bidayat al-Mujtahid; Dar al-Ifta 23878: https://www.dar-alifta.org/ar/fatwa/details/23878 |
+| Jewelry | A'isha and Ibn Umar took no zakat from the jewelry the girls in their care wore. Malik: unminted gold and silver, and jewelry "not used for wearing", owe zakat every year | al-Muwatta 17 (hadith 10, 11) |
+
+**Not modelled:** an occasional seller (محتكر) paying on goods once when sold; profit joining the
+year of a principal below the nisab; the one-month limit on paying early; a loan whose collection was
+delayed to avoid zakat; long-term debts in full (the user chose the next 12 months); which belongings
+count is decided by the account's treatment (home, car, personal items, rental property, exempt jewelry,
+money lent to someone who can pay), not by what a court would sell.

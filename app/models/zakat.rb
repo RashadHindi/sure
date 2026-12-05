@@ -121,6 +121,61 @@ module Zakat
       title: "Hanafi school on gold and silver jewelry",
       summary: "Gold and silver are zakatable whether worn as jewelry or kept as savings.",
       url: "https://dorar.net/feqhia/2134"
+    },
+    "hanbali_nisab" => {
+      title: "Hanbali school: nisab of 20 mithqal of gold, 85 g (Ibn Qudama, al-Mughni)",
+      summary: "No zakat on gold until it reaches 20 mithqal (85 g). For paper money the Saudi Permanent Committee and Ibn Baz use whichever of the gold and silver nisabs is lower.",
+      url: "https://ar.wikisource.org/wiki/%D8%A7%D9%84%D9%85%D8%BA%D9%86%D9%8A_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"
+    },
+    "hanbali_debts" => {
+      title: "Hanbali school on debts you owe (Zad al-Mustaqni'; Ibn Qudama, al-Mughni)",
+      summary: "A debt reduces zakat by its amount: with 100,000 and a debt of 90,000, zakat is due on 10,000. Debts owed to Allah, such as an expiation, count like debts to people.",
+      url: "https://audio.islamweb.net/audio/lectures/fullcontent/347087"
+    },
+    "hanbali_unpaid_zakat" => {
+      title: "Ahmad ibn Hanbal on years of unpaid zakat (Ibn Qudama, al-Mughni)",
+      summary: "Someone with 1,000 dirhams who didn't pay zakat for years pays 25 for the first year, then each later year on what remains.",
+      url: "https://ar.wikisource.org/wiki/%D8%A7%D9%84%D9%85%D8%BA%D9%86%D9%8A_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"
+    },
+    "hanbali_receivables" => {
+      title: "Hanbali school on money owed to you (Zad al-Mustaqni'; al-Mughni)",
+      summary: "A debt owed by a solvent debtor or anyone else is zakated for all the past years once it is received.",
+      url: "https://audio.islamweb.net/audio/lectures/fullcontent/347087"
+    },
+    "hanbali_jewelry" => {
+      title: "Hanbali school on jewelry (Ibn Qudama, al-Mughni, via Islamweb)",
+      summary: "No zakat on a woman's jewelry that she wears or lends out: the dominant view of the Hanbali school.",
+      url: "https://www.islamweb.net/en/fatwa/286222/"
+    },
+    "maliki_nisab" => {
+      title: "Maliki school: nisab of 20 dinars of gold, 85 g (Malik, al-Muwatta)",
+      summary: "No zakat on gold below twenty dinars or on silver below two hundred dirhams. The Maliki school adds gold and silver together to reach the nisab.",
+      url: "https://sunnah.com/malik/17"
+    },
+    "maliki_debts" => {
+      title: "Malik on debts you owe (al-Muwatta; al-Qarafi, al-Dhakhira)",
+      summary: "Someone who owes a debt and owns goods worth enough to pay it pays zakat on his money. A debt reduces zakat only by what such goods can't cover, counting everything that would be sold to pay creditors in bankruptcy, debts due now or later.",
+      url: "https://sunnah.com/malik/17"
+    },
+    "maliki_unpaid_zakat" => {
+      title: "Maliki school on unpaid zakat (al-Qarafi, al-Dhakhira; Ibn Qudama, al-Mughni)",
+      summary: "Ibn al-Qasim: a debt of zakat cancels zakat even when other goods could pay it. Ibn Qudama gives Malik's rule for years left unpaid: each year's zakat comes off the money before the next.",
+      url: "https://islamweb.net/ar/library/content/92/302/"
+    },
+    "maliki_receivables" => {
+      title: "Malik on money owed to you (al-Muwatta)",
+      summary: "The lender doesn't pay zakat on a debt until he gets it back. Even if it stays with the borrower for years, he pays zakat on it once.",
+      url: "https://sunnah.com/malik/17"
+    },
+    "maliki_jewelry" => {
+      title: "Malik on jewelry (al-Muwatta)",
+      summary: "A'isha and Ibn Umar took no zakat from the jewelry the girls in their care wore. Malik: gold and silver, or jewelry not used for wearing, owe zakat every year.",
+      url: "https://sunnah.com/malik/17"
+    },
+    "maliki_new_wealth" => {
+      title: "Maliki school on money gained during the year and paying early (Ibn Rushd, Bidayat al-Mujtahid)",
+      summary: "Profit follows the year of the money that earned it; other money gained has its own year. Malik didn't allow paying zakat before its year; later Maliki scholars allow paying a little early, about a month.",
+      url: "https://ar.wikisource.org/wiki/%D8%A8%D8%AF%D8%A7%D9%8A%D8%A9_%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%87%D8%AF_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"
     }
   }.freeze
 

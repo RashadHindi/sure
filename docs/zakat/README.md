@@ -12,8 +12,8 @@ current as records change.
 ## Methods
 
 The user picks a method next to the zakat year at the top of the page (**Method**,
-saved on `ZakatProfile#methodology`). **General** is the default; **Hanafi** and
-**Shafi'i** are the schools so far. Each method is a set of settings in `Zakat::Methodology::SCHOOLS`, and
+saved on `ZakatProfile#methodology`). **General** is the default; **Hanafi**,
+**Maliki**, **Shafi'i** and **Hanbali** are the four schools. Each method is a set of settings in `Zakat::Methodology::SCHOOLS`, and
 the calculator, the Rules tab, every account's explanation and source, and the AI
 assistant's rule book all read the chosen one.
 
@@ -72,9 +72,49 @@ pensions, rental property and crypto).
 Under Shafi'i, debt cards sit in "Not counted" with the reason, the long-term loan
 instalment field is hidden, and the repayment card says how many years were counted.
 
-Maliki and Hanbali are planned. A school is one more entry in
-`Zakat::Methodology::SCHOOLS`, plus its sources in `Zakat::SOURCES` and its other
-views in `Zakat::RuleBook`.
+### Hanbali
+
+Follows the Hanbali school (Zad al-Mustaqni', Ibn Qudama's al-Mughni). Everything not
+listed here is the same as the general method (the 85 g gold nisab held for the whole
+year, worn jewelry exempt, shares, pensions, rental property and crypto).
+
+| Rule | General | Hanbali | Hanbali source |
+|---|---|---|---|
+| Nisab | 85 g of gold | **85 g of gold** (20 mithqal), chosen by the user; the Saudi Permanent Committee and Ibn Baz use whichever of gold and silver is lower (today silver, 595 g), shown as the other view | al-Mughni; IslamQA 370380 |
+| Debts you owe | Subtracted (debts due now in full, next 12 months of long-term loans) | Same calculation. The school subtracts debts by their amount (Zad al-Mustaqni'); its texts subtract the **whole** long-term debt, but the user chose the next 12 months (AAOIFI), so the full-debt rule is the other view | Zad al-Mustaqni' (Sharh, al-Mushayqih, Islamweb); al-Mughni |
+| Zakat still unpaid from an earlier zakat date | Stays owed; not subtracted | **Subtracted as a debt** until paid, as under Hanafi. Ahmad: pay 25 on 1,000 for the first year, "then each year on what remains". Ibn Aqil's contrary view is the other view | al-Mughni |
+| Money owed to you that the debtor can't pay | When repaid, one year of zakat | **When repaid, zakat for every full year it was owed** (as under Shafi'i): Zad al-Mustaqni' makes no difference between a solvent debtor and any other | Zad al-Mustaqni'; al-Mughni |
+| Money gained during the year | Counted on the zakat date as paying early | Same calculation; the Hanbali school gives it its own year and allows paying early once nisab is held | al-Mughni; dorar.net |
+| Jewelry worn for personal use | Exempt | Exempt (the dominant Hanbali view); Ibn Baz's view that it is zakatable is the other view | al-Mughni (Islamweb 286222) |
+
+Under Hanbali, unpaid zakat appears as "Zakat still to pay" in the Debts group, the long-term
+loan keeps its instalment field, and the repayment card says how many years were counted.
+
+### Maliki
+
+Follows the Maliki school (Malik's al-Muwatta, Ibn Rushd's Bidayat al-Mujtahid,
+al-Qarafi's al-Dhakhira). Everything not listed here is the same as the general
+method (the 85 g gold nisab held for the whole year, worn jewelry exempt, shares,
+pensions and crypto).
+
+| Rule | General | Maliki | Maliki source |
+|---|---|---|---|
+| Nisab | 85 g of gold | **85 g of gold** (20 dinars). The school adds gold and silver together; the app adds all zakatable wealth together | al-Muwatta |
+| Debts you owe | Subtracted (debts due now in full, next 12 months of long-term loans) | **First set against belongings** that could be sold to pay them (home, car, personal items, rental property, jewelry that isn't counted, money lent to someone who can pay); only what they don't cover is subtracted. Malik: "he pays the zakat on the ready money" when his goods can pay the debt. Long-term loans count by the next 12 months (the user's choice; the texts count the whole debt, shown as the other view) | al-Muwatta; al-Dhakhira |
+| Zakat still unpaid from an earlier zakat date | Stays owed; not subtracted | **Subtracted in full** until paid, without being set against belongings (Ibn al-Qasim, via al-Dhakhira). Ibn Qudama gives Malik the same rule as Ahmad for unpaid years. Sanad's report that it is set against belongings is the other view | al-Dhakhira; al-Mughni |
+| Money you lent | Counted every year if the debtor can pay; a doubtful debt owes one year once repaid | **Never counted each year.** Every repayment owes **one year** of zakat, whether or not the borrower could pay ("he only has to pay zakat on it once"). A loan the borrower can repay still counts as a belonging that covers your debts | al-Muwatta |
+| Money gained during the year | Counted on the zakat date as paying early | Same calculation, but the wording says the school gives it its own year and allows paying only about a month early (Malik didn't allow it at all; shown as the other view). Profit follows the year of the money that earned it | Bidayat al-Mujtahid |
+| Jewelry worn for personal use | Exempt | Exempt (A'isha and Ibn Umar took no zakat from it), and it counts as a belonging that covers debts | al-Muwatta |
+
+The offset runs on every day of the series the zakat year is tracked on, not just
+today: `Zakat::Calculator#wealth_series` subtracts only the debts that exceed that
+day's belongings, and `#lines_on` reduces the largest debts first, with a note on
+each covered debt. A debt fully covered shows in "Not counted". Each "Money owed to
+me" card shows the repayment form, and repayments appear as "One year of zakat on
+repaid loans".
+
+A school is one entry in `Zakat::Methodology::SCHOOLS`, plus its sources in
+`Zakat::SOURCES` and its other views in `Zakat::RuleBook`.
 
 ## Rules implemented
 
@@ -150,7 +190,10 @@ edits, deletes or imports transactions or valuations, including in earlier
 months, Sure's sync re-materializes those balances, and the next calculation
 uses them. `test/models/zakat/calculator_test.rb` covers this: inserting a
 withdrawal 200 days ago resets the hawl, and deleting it restores the original
-zakat date.
+zakat date. `test/models/zakat/worked_example_test.rb` checks that every method
+updates when an account, an expense, a back-dated income, a debt or an
+account's treatment changes. Once the sync finishes, an open Zakat page
+refreshes itself.
 
 ## Architecture
 
@@ -188,8 +231,11 @@ those accounts. No existing data or permission is changed.
 
 ## Not supported (known limits)
 
-- The Maliki and Hanbali methods (planned), and the silver nisab.
+- The silver nisab.
+- Under Maliki: an occasional seller's goods zakated once when sold (the app values goods held for sale every year), profit joining the year of a principal that was below the nisab, the one-month limit on paying early (payments made earlier still count toward the next zakat date), a loan whose collection was delayed to avoid zakat owing every past year, and long-term loans counted in full (the user chose the next 12 months).
 - Under Shafi'i: trade goods valued only at the end of the year, and gold and silver not combined to reach the nisab.
+- Under Hanbali: trade goods valued against whichever of gold and silver is better for the poor, and long-term loans subtracted in full (the user chose the next 12 months).
+- Under Hanafi, Maliki and Hanbali, unpaid zakat is subtracted on zakat dates and from today's wealth, but a dip below nisab it causes in the middle of a year doesn't restart that year.
 - Livestock, crops and fruit, minerals (rikaz), and zakat al-fitr.
 - Business (company) zakat. Inventory and receivables can be approximated by
   marking accounts as trade goods or money owed to you.

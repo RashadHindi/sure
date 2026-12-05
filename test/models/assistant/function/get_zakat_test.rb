@@ -57,4 +57,30 @@ class Assistant::Function::GetZakatTest < ActiveSupport::TestCase
     assert_match "In the Shafi'i school debts don't reduce zakat", loan[:rule]
     assert_equal "$0.00", result[:deducted_debts]
   end
+
+  test "under the Hanbali method the tool gives the Hanbali rules" do
+    @user.create_zakat_profile!(methodology: "hanbali")
+
+    result = Assistant::Function::GetZakat.new(@user.reload).call
+    topics = result[:methodology][:rules].to_h { |r| [ r[:topic], r[:rule] ] }
+
+    assert_equal "Hanbali method", result[:methodology][:name]
+    assert_match "has its own year in the Hanbali school", topics["Money gained during the year"]
+    assert_match "subtracted from zakatable wealth", topics["Zakat you haven't paid yet"]
+    assert_match "for every full year it was owed", topics["Money owed to you"]
+  end
+
+  test "under the Maliki method the tool explains belongings covering debts and loans counted once repaid" do
+    @user.create_zakat_profile!(methodology: "maliki")
+
+    result = Assistant::Function::GetZakat.new(@user.reload).call
+    topics = result[:methodology][:rules].to_h { |r| [ r[:topic], r[:rule] ] }
+    card = result[:accounts].find { |a| a[:name] == accounts(:credit_card).name }
+
+    assert_equal "Maliki method", result[:methodology][:name]
+    assert_match "first set against belongings", topics["Debts you owe"]
+    assert_match "owes zakat once, for one year, when it is repaid", topics["Money owed to you"]
+    assert_equal "$0.00", card[:counted]
+    assert_includes card[:notes], I18n.t("zakat.notes.covered_by_belongings")
+  end
 end

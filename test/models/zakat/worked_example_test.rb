@@ -194,7 +194,7 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
   # $10,000 held from 2024-01-01, nisab $8,748, every zakat date tracked. Zakat
   # dates: 2024-12-20, 2025-12-09, 2026-11-28 (354 days apart). $250 is paid on
   # 2026-01-01, after the second zakat date.
-  test "under the Hanafi method zakat still unpaid on a zakat date is subtracted from that day's wealth" do
+  test "under the Hanafi and Hanbali methods zakat still unpaid on a zakat date is subtracted from that day's wealth" do
     family = Family.create!(name: "Hamza", currency: "USD", locale: "en", country: "US", timezone: "UTC")
     user = User.create!(family: family, email: "hamza-#{SecureRandom.hex(4)}@example.com", password: "testpassword123", role: :admin)
     user.create_zakat_profile!(methodology: "hanafi", payments_tracked_from: Date.new(2024, 1, 1))
@@ -216,6 +216,15 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
     assert_equal BigDecimal("481.41"), result.unpaid_zakat
     assert_equal BigDecimal("9268.59"), result.wealth         # 9,750 cash - 481.41
     assert_equal BigDecimal("231.71"), result.projected_zakat # 2.5% x 9,268.59 = 231.71475
+
+    # Hanbali: same figures. Its 85 g nisab ($8,500) is never reached from below
+    # here, and wealth never dips, so holding nisab all year changes nothing.
+    user.zakat_profile.update!(methodology: "hanbali")
+    hanbali = Zakat::Calculator.new(user.reload, as_of: AS_OF).result
+    assert_equal [ 0, 250, BigDecimal("243.75") ], hanbali.dues.reverse.map(&:unpaid_zakat)
+    assert_equal [ 250, BigDecimal("243.75"), BigDecimal("237.66") ], hanbali.dues.reverse.map(&:zakat)
+    assert_equal BigDecimal("481.41"), hanbali.outstanding
+    assert_equal BigDecimal("9268.59"), hanbali.wealth
   end
 
   test "under the Hanafi method a dip below nisab today keeps the zakat year running" do
@@ -290,10 +299,173 @@ class Zakat::WorkedExampleTest < ActiveSupport::TestCase
     assert_equal 5, receipt.years
     assert_equal BigDecimal("118.9"), receipt.zakat
 
+    user.zakat_profile.update!(methodology: "hanbali")
+    receipt = Zakat::Calculator.new(user.reload, as_of: AS_OF).result.receipts.sole
+    assert_equal 5, receipt.years
+    assert_equal BigDecimal("118.9"), receipt.zakat
+
     user.zakat_profile.update!(methodology: "general")
     receipt = Zakat::Calculator.new(user.reload, as_of: AS_OF).result.receipts.sole
     assert_equal 1, receipt.years
     assert_equal BigDecimal("25"), receipt.zakat
+  end
+
+  # Hanbali: nisab 85 g ($8,500) held all year, so the 2025-05-01 dip restarts
+  # the year as under the general method. Debts are subtracted (the mortgage by
+  # its next 12 months), the $275 still unpaid from 2026-05-21 is a debt today,
+  # and Khalid's loan was owed one full year (2025-06-01 to 2026-09-01, 457 days).
+  test "under the Hanbali method unpaid zakat is a debt and a repaid doubtful debt counts its years" do
+    @user.create_zakat_profile!(methodology: "hanbali")
+
+    result = calculate
+    counted = result.lines.to_h { |line| [ line.account.name, line.counted.to_i ] }
+    sources = result.lines.to_h { |line| [ line.account.name, line.source ] }
+
+    assert_equal 8_500, result.nisab
+    assert_equal [ Date.new(2025, 5, 1) ], result.resets.map(&:date)
+    assert_equal 0, counted["Wedding jewelry"]
+    assert_equal(-1_500, counted["Credit card"])
+    assert_equal(-6_000, counted["Mortgage"])
+    assert_equal "hanbali_jewelry", sources["Wedding jewelry"]
+    assert_equal "hanbali_debts", sources["Credit card"]
+    assert_equal "aaoifi_35", sources["Mortgage"]
+
+    due = result.dues.sole
+    assert_equal Date.new(2026, 5, 21), due.date
+    assert_equal 0, due.unpaid_zakat
+    assert_equal 35_000, due.wealth                            # 42,500 assets - 7,500 debts
+    assert_equal BigDecimal("875"), due.zakat
+    assert_equal BigDecimal("275"), result.outstanding         # 875 - 600
+
+    assert_equal BigDecimal("275"), result.unpaid_zakat
+    assert_equal 7_775, result.deductions                      # 1,500 + 6,000 + 275 unpaid zakat
+    assert_equal 35_125, result.wealth                         # 42,900 - 7,775
+    assert_equal BigDecimal("878.13"), result.projected_zakat  # 2.5% x 35,125 = 878.125
+    receipt = result.receipts.sole
+    assert_equal 1, receipt.years
+    assert_equal BigDecimal("25"), receipt.zakat
+    assert_equal BigDecimal("903.13"), result.next_zakat       # 878.13 + 25
+  end
+
+  # Maliki: nisab 85 g held all year, so the same reset and zakat date. The home,
+  # car, rental flat, jewelry and Sara's loan easily cover the $7,500 of debts, so
+  # nothing is subtracted for them. Sara's loan isn't counted each year, the $425
+  # still unpaid from 2026-05-21 is subtracted in full, and Khalid's repayment
+  # owes one year of zakat.
+  test "under the Maliki method belongings cover debts, loans count once repaid and unpaid zakat is subtracted" do
+    @user.create_zakat_profile!(methodology: "maliki")
+
+    result = calculate
+    lines = result.lines.index_by { |line| line.account.name }
+
+    assert_equal 8_500, result.nisab
+    assert_equal [ Date.new(2025, 5, 1) ], result.resets.map(&:date)
+    assert_equal 0, lines["Credit card"].counted
+    assert_equal 0, lines["Mortgage"].counted
+    assert_includes lines["Credit card"].notes, :covered_by_belongings
+    assert_includes lines["Mortgage"].notes, :covered_by_belongings
+    assert_equal 0, lines["Loan to Sara"].counted
+    assert_includes lines["Loan to Sara"].notes, :receivable_on_repayment
+    assert_equal 0, lines["Wedding jewelry"].counted
+    assert_equal "maliki_jewelry", lines["Wedding jewelry"].source
+    assert_equal "maliki_debts", lines["Credit card"].source
+    assert_equal "maliki_debts", lines["Home"].source
+    assert_equal "maliki_receivables", lines["Loan to Sara"].source
+
+    due = result.dues.sole
+    assert_equal Date.new(2026, 5, 21), due.date
+    assert_equal 41_000, due.wealth                            # 42,500 assets - Sara's 1,500; debts covered
+    assert_equal BigDecimal("1025"), due.zakat
+    assert_equal BigDecimal("425"), result.outstanding         # 1,025 - 600
+
+    assert_equal BigDecimal("425"), result.unpaid_zakat
+    assert_equal 425, result.deductions
+    assert_equal 40_975, result.wealth                         # 41,400 - 425
+    assert_equal BigDecimal("1024.38"), result.projected_zakat # 2.5% x 40,975 = 1,024.375
+    receipt = result.receipts.sole
+    assert_equal 1, receipt.years
+    assert_equal BigDecimal("25"), receipt.zakat
+    assert_equal BigDecimal("1049.38"), result.next_zakat      # 1,024.38 + 25
+  end
+
+  # Maliki: a $5,000 card against a $2,000 car and $1,000 lent to someone who can
+  # pay leaves $2,000 to subtract. Once the loan is doubtful it can't pay debts,
+  # so $3,000 is subtracted. The daily series the zakat year is tracked on agrees.
+  test "under the Maliki method only the part of a debt belongings can't cover is subtracted" do
+    family = Family.create!(name: "Idris", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    user = User.create!(family: family, email: "idris-#{SecureRandom.hex(4)}@example.com", password: "testpassword123", role: :admin)
+    user.create_zakat_profile!(methodology: "maliki")
+    opened = Date.current - 100
+    accounts = [
+      account("Cash", Depository.new, 30_000, opened, family: family, user: user),
+      account("Car", Vehicle.new, 2_000, opened, family: family, user: user),
+      account("Credit card", CreditCard.new, 5_000, opened, family: family, user: user),
+      loan = account("Loan to Hamid", OtherAsset.new, 1_000, opened, family: family, user: user)
+    ]
+    accounts.each { |a| Balance::Materializer.new(a.reload, strategy: :forward).materialize_balances }
+    calculate_for = -> { Zakat::Calculator.new(user.reload, as_of: Date.current).result }
+
+    result = calculate_for.()
+    card = result.lines.find { |l| l.account.name == "Credit card" }
+    assert_equal(-2_000, card.counted)
+    assert_includes card.notes, :covered_by_belongings
+    assert_equal 28_000, result.wealth
+    assert_equal result.wealth, result.monthly.last.wealth
+
+    user.zakat_account_settings.create!(account: loan, treatment: "receivable", debtor_can_pay: false)
+    result = calculate_for.()
+    assert_equal 27_000, result.wealth
+    assert_equal result.wealth, result.monthly.last.wealth
+
+    user.zakat_profile.update!(methodology: "general")
+    assert_equal 25_000, calculate_for.().wealth                # 30,000 - 5,000; the doubtful loan isn't counted
+  end
+
+  # Nothing is cached: each calculation reads the latest accounts, balances and
+  # settings. Cash opened 200 days ago, so no zakat date (and no unpaid zakat)
+  # gets in the way, and every total stays above every method's nisab.
+  test "every method recalculates when accounts, transactions, debts and settings change" do
+    family = Family.create!(name: "Bilal", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    user = User.create!(family: family, email: "bilal-#{SecureRandom.hex(4)}@example.com", password: "testpassword123", role: :admin)
+    user.create_zakat_profile!(methodology: "general")
+    today = Date.current
+    cash = account("Cash", Depository.new, 20_000, today - 200, family: family, user: user)
+    materialize = ->(acct) { Balance::Materializer.new(acct.reload, strategy: :forward).materialize_balances }
+    materialize.(cash)
+
+    wealth = -> do
+      Zakat::Methodology::KEYS.to_h do |key|
+        user.zakat_profile.update!(methodology: key)
+        [ key, Zakat::Calculator.new(user.reload, as_of: today).result.wealth.to_i ]
+      end
+    end
+    every_method = ->(amount) { Zakat::Methodology::KEYS.to_h { |key| [ key, amount ] } }
+
+    assert_equal every_method.(20_000), wealth.()
+
+    # Counts from the day it's added, even before its balances are materialized.
+    gold = Account.create!(family: family, owner: user, name: "Gold bars", balance: 5_000, currency: "USD",
+                           accountable: OtherAsset.new, status: "active")
+    assert_equal every_method.(25_000), wealth.()
+
+    transaction(cash, today - 10, 2_000)                     # an expense
+    materialize.(cash)
+    assert_equal every_method.(23_000), wealth.()
+
+    transaction(cash, today - 150, -1_000)                   # income added for a past date
+    materialize.(cash)
+    assert_equal every_method.(24_000), wealth.()
+
+    card = account("Credit card", CreditCard.new, 1_000, today - 5, family: family, user: user)
+    materialize.(card)
+    assert_equal every_method.(23_000).merge("shafii" => 24_000), wealth.()   # Shafi'i doesn't subtract debts
+
+    user.zakat_account_settings.create!(account: gold, treatment: "not_mine")
+    assert_equal every_method.(18_000).merge("shafii" => 19_000), wealth.()
+
+    car = account("Car", Vehicle.new, 3_000, today - 5, family: family, user: user)
+    materialize.(car)
+    assert_equal every_method.(18_000).merge("shafii" => 19_000, "maliki" => 19_000), wealth.()   # the car covers the card
   end
 
   test "the general method doesn't subtract unpaid zakat" do

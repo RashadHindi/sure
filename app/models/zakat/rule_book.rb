@@ -48,7 +48,7 @@ class Zakat::RuleBook
                view: "Debts do not reduce zakat at all.",
                source: "https://www.dar-alifta.org/ar/fatwa/details/15928/"),
       View.new(held_by: "Hanbali school",
-               view: "A debt prevents zakat when it brings wealth below the nisab.",
+               view: "A debt reduces zakat by its amount, long-term debts included; zakat is paid on what remains if it still reaches the nisab.",
                source: "https://www.dar-alifta.org/ar/fatwa/details/15928/"),
       View.new(held_by: "Maliki school",
                view: "Debts reduce zakat on money unless you own other non-zakatable assets that could pay them.",
@@ -171,7 +171,98 @@ class Zakat::RuleBook
     ]
   ).freeze
 
-  OTHER_VIEWS_BY_METHOD = { "general" => OTHER_VIEWS, "hanafi" => HANAFI_OTHER_VIEWS, "shafii" => SHAFII_OTHER_VIEWS }.freeze
+  # The Hanbali method keeps the general method's gold nisab, hawl and long-term loan
+  # rule by the user's choice, so the school's own positions on those become other views.
+  HANBALI_OTHER_VIEWS = OTHER_VIEWS.merge(
+    "nisab" => [
+      View.new(held_by: "Saudi Permanent Committee, Council of Senior Scholars and Ibn Baz (via IslamQA)",
+               view: "Paper money is measured against whichever of the gold and silver nisabs is lower, which today is silver: 595 g (200 dirhams), a much lower threshold.",
+               source: "https://islamqa.info/en/answers/370380"),
+      *OTHER_VIEWS["nisab"].reject { |v| v.held_by.start_with?("Muslim World League") }
+    ],
+    "new_wealth_and_paying_early" => [
+      View.new(held_by: "Hanafi school",
+               view: "Money gained during the year joins the nisab already held and is zakated with it on the same date, with no year of its own.",
+               source: "https://seekersguidance.org/answers/zakat/must-i-pay-zakat-on-assets-that-i-acquired-at-the-end-of-the-year"),
+      *OTHER_VIEWS["new_wealth_and_paying_early"].reject { |v| v.held_by.include?("Hanbali") }
+    ],
+    "debts_you_owe" => [
+      View.new(held_by: "The Hanbali school's own texts (Zad al-Mustaqni'; al-Mughni)",
+               view: "The whole debt is subtracted, long-term loans included; the texts don't limit it to what falls due in the coming year.",
+               source: "https://audio.islamweb.net/audio/lectures/fullcontent/347087"),
+      View.new(held_by: "A narration from Ahmad chosen by al-Qadi Abu Ya'la (al-Mardawi, al-Insaf)",
+               view: "A debt is first set against belongings that would be sold if you went bankrupt; only what they don't cover reduces zakat.",
+               source: "https://www.alukah.net/alaqeel/1/69778/"),
+      View.new(held_by: "Shaykh Khalid al-Mushayqih (contemporary Hanbali, Sharh Zad al-Mustaqni')",
+               view: "A debt reduces zakat only if it is due now and was taken on for basic needs.",
+               source: "https://audio.islamweb.net/audio/lectures/fullcontent/347087"),
+      *OTHER_VIEWS["debts_you_owe"].reject { |v| v.held_by.start_with?("Hanbali") }
+    ],
+    "unpaid_zakat" => [
+      View.new(held_by: "Ibn Aqil (Hanbali, quoted in al-Mughni)",
+               view: "Zakat owed from earlier years doesn't reduce the zakat due later: a debt of zakat doesn't cancel zakat.",
+               source: "https://ar.wikisource.org/wiki/%D8%A7%D9%84%D9%85%D8%BA%D9%86%D9%8A_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"),
+      *HANAFI_OTHER_VIEWS["unpaid_zakat"]
+    ],
+    "debts_owed_to_you" => [
+      View.new(held_by: "IIFA Resolution 1 (1/2) (the general method)",
+               view: "A debt owed by an insolvent or procrastinating debtor owes one year of zakat once it is received.",
+               source: "https://iifa-aifi.org/en/32192.html"),
+      *OTHER_VIEWS["debts_owed_to_you"].reject { |v| v.held_by.start_with?("Hanbali") }
+    ],
+    "jewelry" => [
+      View.new(held_by: "Ibn Baz (also a narration from Ahmad)",
+               view: "Gold and silver jewelry is zakatable even when worn.",
+               source: "https://abdurrahman.org/2015/06/13/obligation-of-paying-zakah-on-jewelry-that-is-worn-intended-to-be-worn-or-borrowed/"),
+      *OTHER_VIEWS["jewelry"]
+    ]
+  ).freeze
+
+  # The Maliki method keeps the gold nisab and the 12-month rule for long-term loans by the
+  # user's choice; the school's own texts on those, and other Maliki reports, become other views.
+  MALIKI_OTHER_VIEWS = OTHER_VIEWS.merge(
+    "hawl_continuity" => [
+      View.new(held_by: "Malik, for profit (Ibn Rushd, Bidayat al-Mujtahid)",
+               view: "Profit follows the year of the money that earned it, even if that money was below the nisab: zakat is due when the two together reach it at the year's end.",
+               source: "https://ar.wikisource.org/wiki/%D8%A8%D8%AF%D8%A7%D9%8A%D8%A9_%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%87%D8%AF_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"),
+      *OTHER_VIEWS["hawl_continuity"]
+    ],
+    "new_wealth_and_paying_early" => [
+      View.new(held_by: "Malik (Ibn Rushd, Bidayat al-Mujtahid)",
+               view: "Zakat paid before its year is complete is not valid at all.",
+               source: "https://ar.wikisource.org/wiki/%D8%A8%D8%AF%D8%A7%D9%8A%D8%A9_%D8%A7%D9%84%D9%85%D8%AC%D8%AA%D9%87%D8%AF_-_%D9%83%D8%AA%D8%A7%D8%A8_%D8%A7%D9%84%D8%B2%D9%83%D8%A7%D8%A9"),
+      View.new(held_by: "Hanafi school",
+               view: "Money gained during the year joins the nisab already held and is zakated with it on the same date, with no year of its own.",
+               source: "https://seekersguidance.org/answers/zakat/must-i-pay-zakat-on-assets-that-i-acquired-at-the-end-of-the-year"),
+      *OTHER_VIEWS["new_wealth_and_paying_early"].reject { |v| v.held_by.start_with?("Maliki") }
+    ],
+    "debts_you_owe" => [
+      View.new(held_by: "The Maliki texts (al-Qarafi, al-Dhakhira)",
+               view: "Debts due later count in full, like debts due now; the texts don't limit a long-term loan to what falls due in the coming year.",
+               source: "https://islamweb.net/ar/library/content/92/302/"),
+      View.new(held_by: "Some Maliki scholars (reported in al-Qarafi, al-Dhakhira)",
+               view: "Every debt cancels zakat on the money it matches, even when other belongings could pay it.",
+               source: "https://islamweb.net/ar/library/content/92/302/"),
+      *OTHER_VIEWS["debts_you_owe"].reject { |v| v.held_by.start_with?("Maliki") }
+    ],
+    "unpaid_zakat" => [
+      View.new(held_by: "Sanad (Maliki, quoted in al-Qarafi, al-Dhakhira)",
+               view: "The well-known position among Ibn al-Qasim's followers sets unpaid zakat against belongings first, like any other debt.",
+               source: "https://islamweb.net/ar/library/content/92/302/"),
+      *HANBALI_OTHER_VIEWS["unpaid_zakat"]
+    ],
+    "debts_owed_to_you" => [
+      View.new(held_by: "IIFA Resolution 1 (1/2) (the general method)",
+               view: "A debt the debtor can pay is zakated every year; one owed by an insolvent or procrastinating debtor owes one year of zakat once received.",
+               source: "https://iifa-aifi.org/en/32192.html"),
+      *OTHER_VIEWS["debts_owed_to_you"].reject { |v| v.held_by.start_with?("Maliki") }
+    ]
+  ).freeze
+
+  OTHER_VIEWS_BY_METHOD = {
+    "general" => OTHER_VIEWS, "hanafi" => HANAFI_OTHER_VIEWS, "shafii" => SHAFII_OTHER_VIEWS,
+    "hanbali" => HANBALI_OTHER_VIEWS, "maliki" => MALIKI_OTHER_VIEWS
+  }.freeze
 
   LIMITS = [
     "This is an estimate from the user's records, not a fatwa. Personal cases should go to a qualified scholar.",
@@ -200,7 +291,11 @@ class Zakat::RuleBook
       rule("hawl_continuity", "Zakat year (hawl) continuity", hawl_rule_text, m.hawl_source),
       rule("new_wealth_and_paying_early", "Money gained during the year", new_wealth_rule_text, m.new_wealth_source),
       rule("debts_you_owe", "Debts you owe",
-           if m.deduct_debts?
+           if m.debts_offset_by_belongings?
+             "A debt is first set against belongings that could be sold to pay it: home, car, personal items, rental property, " \
+             "jewelry that isn't counted and money lent to someone who can repay. Only the part they don't cover is subtracted. " \
+             "Debts due now count in full; for long-term loans only the instalments due in the next #{m.long_term_debt_months} months count."
+           elsif m.deduct_debts?
              "Debts due now are subtracted in full. For long-term loans only the instalments due in the next #{m.long_term_debt_months} months are subtracted."
            else
              "Debts are not subtracted: what the user owes doesn't reduce zakat on what they hold, even when debts exceed their assets. Overdrawn accounts count as nothing."
@@ -208,7 +303,8 @@ class Zakat::RuleBook
            m.debt_source),
       rule("unpaid_zakat", "Zakat you haven't paid yet",
            if m.deduct_unpaid_zakat?
-             "Zakat from an earlier zakat date that is still unpaid is a debt: it is subtracted from zakatable wealth until it is paid. " \
+             "Zakat from an earlier zakat date that is still unpaid is a debt: it is subtracted from zakatable wealth until it is paid" \
+             "#{", in full, without being set against belongings first" if m.debts_offset_by_belongings?}. " \
              "Only zakat dates from when payments are tracked count; earlier ones are assumed paid."
            else
              "Zakat from an earlier zakat date that is still unpaid is not subtracted from wealth. It stays owed and is shown as still to pay."
@@ -281,6 +377,12 @@ class Zakat::RuleBook
         "One zakat date: money gained during the year joins the wealth already held and is zakated with it on that date, even if it was held for less than a year."
       when "shafii"
         "One zakat date: zakat is paid on all wealth held that day. Money gained during the year has its own year in the Shafi'i school, so paying it on that date counts as paying early, which the school allows."
+      when "hanbali"
+        "One zakat date: zakat is paid on all wealth held that day. Money gained during the year has its own year in the Hanbali school, so paying it on that date counts as paying early, which the school allows once the nisab is held."
+      when "maliki"
+        "One zakat date: zakat is shown on all wealth held that day. In the Maliki school profit follows the year of the money that earned it, " \
+        "but other money gained during the year has its own year, and zakat may be paid only about a month early. " \
+        "Money received during the year may be zakated when its own year ends instead."
       else
         "One zakat date: zakat is paid on all wealth held that day, including money gained during the year. For money held less than a year this counts as paying early."
       end

@@ -167,6 +167,14 @@ class Zakat::Calculator
       treatment_for(account) == "receivable" && setting.present? && !setting.debtor_can_pay
     end
 
+    # A repayment owes zakat of its own when the debt wasn't counted every year: a
+    # doubtful debt, or any money lent under a method that doesn't count loans yearly.
+    def receipt_owes_zakat?(account)
+      return false unless treatment_for(account) == "receivable"
+
+      !rules.receivables_counted_yearly? || doubtful_debt?(account)
+    end
+
     # { account_id => { date => balance in account currency } }, forward-filled.
     def balances
       @balances ||= begin
@@ -245,7 +253,7 @@ class Zakat::Calculator
       when "personal_jewelry"
         rules.personal_jewelry_zakatable? ? value : BigDecimal("0")
       when "receivable"
-        setting.nil? || setting.debtor_can_pay ? value : BigDecimal("0")
+        rules.receivables_counted_yearly? && debtor_can_pay?(setting) ? value : BigDecimal("0")
       when "debt_current"
         -value
       when "debt_long_term"
@@ -253,6 +261,34 @@ class Zakat::Calculator
         due ? -[ value, due ].min : BigDecimal("0")
       else
         BigDecimal("0")
+      end
+    end
+
+    def debtor_can_pay?(setting) = setting.nil? || setting.debtor_can_pay
+
+    # Under a method that sets debts against belongings first: what this account
+    # could pay toward them. Belongings are non-zakatable things that could be
+    # sold to repay a debt, plus money lent to someone who can pay it back.
+    def belongings_value(account, treatment, value)
+      return BigDecimal("0") unless value.positive?
+
+      case treatment
+      when "personal_use", "rental_property" then value
+      when "personal_jewelry" then rules.personal_jewelry_zakatable? ? BigDecimal("0") : value
+      when "receivable" then !rules.receivables_counted_yearly? && debtor_can_pay?(settings[account.id]) ? value : BigDecimal("0")
+      else BigDecimal("0")
+      end
+    end
+
+    # Covers the largest debts first, so each debt line shows what is still subtracted.
+    def offset_debts_by_belongings(lines)
+      cover = lines.sum(BigDecimal("0")) { |l| belongings_value(l.account, l.treatment, l.value) }
+      lines.sort_by(&:counted).map do |line|
+        next line unless line.counted.negative? && cover.positive?
+
+        covered = [ cover, -line.counted ].min
+        cover -= covered
+        line.with(counted: line.counted + covered, notes: line.notes + [ :covered_by_belongings ])
       end
     end
 
@@ -267,7 +303,7 @@ class Zakat::Calculator
     end
 
     def lines_on(date)
-      accounts.map do |account|
+      lines = accounts.map do |account|
         treatment = treatment_for(account)
         native = balances.dig(account.id, date) || BigDecimal("0")
         value = to_family_currency(native, account.currency, date)
@@ -282,7 +318,9 @@ class Zakat::Calculator
         notes.concat(line_notes(account, treatment))
         Line.new(account: account, treatment: treatment, source: rules.treatment_source(treatment),
                  balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes)
-      end.sort_by { |l| [ -l.counted.abs, l.account.name ] }
+      end
+      lines = offset_debts_by_belongings(lines) if rules.debts_offset_by_belongings?
+      lines.sort_by { |l| [ -l.counted.abs, l.account.name ] }
     end
 
     def line_notes(account, treatment)
@@ -291,24 +329,39 @@ class Zakat::Calculator
       notes << :default_treatment unless setting
       notes << :long_term_percent_missing if treatment == "shares_long_term" && setting&.zakatable_percent.nil?
       notes << :instalments_missing if treatment == "debt_long_term" && rules.deduct_debts? && annual_instalments(account, setting).nil?
-      if treatment == "receivable" && setting && !setting.debtor_can_pay
+      if treatment == "receivable" && !rules.receivables_counted_yearly?
+        notes << :receivable_on_repayment
+      elsif treatment == "receivable" && setting && !setting.debtor_can_pay
         notes << (rules.zakat_on_debt_receipts? ? :doubtful_debt : :doubtful_debt_joins_cash)
       end
       notes << :no_ruling if treatment == "crypto"
       notes
     end
 
-    # Daily net zakatable wealth in family currency.
+    # Daily net zakatable wealth in family currency. Under a method that sets debts
+    # against belongings, only debts beyond that day's belongings are subtracted.
     def wealth_series
       @wealth_series ||= begin
+        offset = rules.debts_offset_by_belongings?
         series = dates.to_h { |d| [ d, BigDecimal("0") ] }
+        debts = Hash.new(BigDecimal("0"))
+        belongings = Hash.new(BigDecimal("0"))
         accounts.each do |account|
           treatment = treatment_for(account)
           balances[account.id].each do |date, native|
             value = to_family_currency(native, account.currency, date)
-            series[date] += counted_value(account, treatment, value) if value
+            next unless value
+
+            counted = counted_value(account, treatment, value)
+            if offset && counted.negative?
+              debts[date] += counted
+              next
+            end
+            series[date] += counted
+            belongings[date] += belongings_value(account, treatment, value) if offset
           end
         end
+        series.each_key { |date| series[date] += [ debts[date] + belongings[date], BigDecimal("0") ].min } if offset
         series
       end
     end
@@ -328,13 +381,14 @@ class Zakat::Calculator
     # every full year the debt was owed, each year's zakat coming off the amount
     # before the next. A method may instead zakat them with the user's other
     # money. A debt the debtor can pay is already counted every year through
-    # its balance, so repayments recorded on it would count the money twice.
+    # its balance (unless the method doesn't count loans yearly), so repayments
+    # recorded on it would count the money twice.
     def receipt_lines(tracker)
       return [] unless rules.zakat_on_debt_receipts?
 
       since = tracker.due_events.last&.date || (as_of - rules.hawl_days)
       receipts = user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account)
-      receipts.select { |receipt| doubtful_debt?(receipt.account) }.map do |receipt|
+      receipts.select { |receipt| receipt_owes_zakat?(receipt.account) }.map do |receipt|
         value = to_family_currency(receipt.amount, receipt.currency, receipt.received_on) || BigDecimal("0")
         years = receipt_years(receipt)
         Receipt.new(receipt: receipt, value: value, years: years, zakat: (value * (1 - (1 - rules.rate)**years)).round(2))

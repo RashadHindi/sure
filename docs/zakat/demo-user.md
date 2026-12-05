@@ -101,4 +101,23 @@ fund's 25%, the car loan's $1,000 for the next 12 months and Omar's "can't pay".
    - Omar's loan was recorded on 2025-03-10 and repaid on 2026-10-01 (570 days, one full year):
      **$10** for that year.
    - Next zakat: **2027-02-16, $560** ($550 + $10).
-9. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"
+9. **Switch the Method to Hanbali** (nisab 85 g of gold, as the general method):
+   - Debts are subtracted as under the general method, and the dip on 2025-03-01 still restarts
+     the year, so the zakat date stays **2026-02-27: $500**, $400 paid, **$100 still to pay**.
+   - The $100 still unpaid is a debt under Hanbali: the Debts group shows **Zakat still to pay
+     −$100**, so wealth is **$19,900** ($22,000 − $2,000 debts − $100).
+   - Omar's loan was recorded on 2025-03-10 and repaid on 2026-10-01 (570 days, one full year):
+     **$10** for that year, as under Shafi'i.
+   - Next zakat: **2027-02-16, $507.50** (2.5% × $19,900 = $497.50, plus $10).
+   - The Rules tab lists the Hanbali texts' full-debt rule and the silver nisab as other views.
+10. **Switch the Method to Maliki** (nisab 85 g of gold, as the general method):
+    - The Home, Car and Rental apartment are worth far more than the $2,000 of debts, so both
+      debt cards move to "Not counted" with the note that belongings can pay them.
+    - Loan to Ahmad isn't counted each year (it shows the repayment form instead), so the
+      zakat date **2026-02-27** owes **$525** on $21,000, $400 paid, **$125 still to pay**.
+    - The $125 is subtracted in full: wealth is **$20,875** ($21,000 − $125).
+    - Omar's $400 repayment owes **one year: $10**.
+    - Next zakat: **2027-02-16, $531.88** (2.5% × $20,875 = $521.88, plus $10).
+    - The Rules tab lists the Maliki texts' full-debt rule, Malik's ban on paying early and
+      Sanad's report on unpaid zakat as other views.
+11. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"

@@ -156,7 +156,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=tabpanel][data-id=rules]", text: /Jewelry that belongs to your wife or anyone else is their zakat/
     assert_select "[data-zakat-assistant-method-value=hanafi]"
 
-    patch profile_zakat_path, params: { zakat_profile: { methodology: "maliki" } }
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "zahiri" } }
     assert_equal "hanafi", @user.reload.zakat_profile.methodology
 
     patch profile_zakat_path, params: { zakat_profile: { methodology: "general" } }
@@ -192,6 +192,86 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role=tabpanel][data-id=rules]", text: /doesn't add gold to silver/
     assert_select "[role=tabpanel][data-id=rules] a[href*=?]", "darul-iftaa-jordan/226013"
     assert_select "[data-zakat-assistant-method-value=shafii]"
+  end
+
+  test "the Hanbali method follows the Hanbali school on every tab" do
+    @user.zakat_account_settings.create!(account: accounts(:loan), treatment: "debt_long_term")
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "hanbali" } }
+    assert_equal "hanbali", @user.reload.zakat_profile.methodology
+
+    get zakat_path
+
+    assert_select "h1 + *", text: /Hanbali method/
+    assert_select "select[name='zakat_profile[methodology]'] option[selected][value=hanbali]"
+    assert_match "the value of 85 g of gold, priced every day", response.body
+    assert_match "One day below it and the year starts again", response.body
+    assert_match "minus debts you can subtract, including zakat you still owe", response.body
+    assert_select "input[name='zakat_account_setting[annual_due_amount]']"
+    assert_select "[role=tabpanel][data-id=rules]", text: /has its own year, so paying it on your zakat date counts as paying it early/
+    assert_select "[role=tabpanel][data-id=rules]", text: /zakat is a debt owed to Allah/
+    assert_select "[role=tabpanel][data-id=rules]", text: /The Hanbali texts subtract the whole debt/
+    assert_select "[role=tabpanel][data-id=rules] a[href*=?]", "islamweb.net/audio/lectures/fullcontent/347087"
+    assert_select "[data-zakat-assistant-method-value=hanbali]"
+  end
+
+  test "under the Hanbali method a repaid doubtful debt counts the years it was owed" do
+    account = accounts(:other_asset)
+    @user.zakat_account_settings.create!(account: account, treatment: "receivable", debtor_can_pay: false)
+    @user.create_zakat_profile!(methodology: "hanbali")
+
+    post account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
+         params: { zakat_debt_receipt: { amount: 100, received_on: Date.current } }
+    assert_equal "Repayment recorded. Zakat for the years it was owed is now added for it.", flash[:notice]
+
+    get zakat_path(tab: "accounts")
+    assert_select "#zakat-group-receipts", text: /Zakat on repaid debts for the years they were owed/
+    assert_select "#zakat-accounts", text: /the Hanbali school lets you pay this each year or for all the years once repaid/
+  end
+
+  test "the Maliki method follows the Maliki school on every tab" do
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "maliki" } }
+    assert_equal "maliki", @user.reload.zakat_profile.methodology
+
+    get zakat_path
+
+    assert_select "h1 + *", text: /Maliki method/
+    assert_select "select[name='zakat_profile[methodology]'] option[selected][value=maliki]"
+    assert_match "the value of 85 g of gold, priced every day", response.body
+    assert_match "One day below it and the year starts again", response.body
+    assert_match "minus debts your belongings can&#39;t cover and zakat you still owe", response.body
+    assert_select "[role=tabpanel][data-id=rules]", text: /zakat may be paid only about a month early/
+    assert_select "[role=tabpanel][data-id=rules]", text: /Debts are first set against belongings that could be sold to pay them/
+    assert_select "[role=tabpanel][data-id=rules]", text: /The Maliki texts count the whole debt/
+    assert_select "[role=tabpanel][data-id=rules] a[href=?]", "https://sunnah.com/malik/17"
+    assert_select "[data-zakat-assistant-method-value=maliki]"
+  end
+
+  test "under the Maliki method a debt the user's belongings can pay isn't subtracted" do
+    @user.zakat_account_settings.create!(account: accounts(:property), treatment: "personal_use")
+    @user.create_zakat_profile!(methodology: "maliki")
+
+    get zakat_path(tab: "accounts")
+
+    assert_select "#zakat-accounts", text: /Your belongings can pay this debt, so in the Maliki school only the part they can.t cover is subtracted/
+    assert_select "#zakat-accounts", text: /In the Maliki school their value is set against your debts first/
+  end
+
+  test "under the Maliki method any repaid loan owes one year of zakat" do
+    account = accounts(:other_asset)
+    @user.zakat_account_settings.create!(account: account, treatment: "receivable", debtor_can_pay: true)
+    @user.create_zakat_profile!(methodology: "maliki")
+
+    get zakat_path(tab: "accounts")
+    assert_select "#zakat-accounts", text: /Not counted each year. Record repayments below/
+    assert_select "form[action=?]", account_receipts_zakat_path(account_id: account.id, tab: "accounts")
+
+    post account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
+         params: { zakat_debt_receipt: { amount: 100, received_on: Date.current } }
+    assert_equal "Repayment recorded. One year of zakat is now added for it.", flash[:notice]
+
+    get zakat_path(tab: "accounts")
+    assert_select "#zakat-group-receipts", text: /One year of zakat on repaid loans/
+    assert_select "#zakat-accounts", text: /Repayment from #{account.name} on .+ \(one year of zakat\)/
   end
 
   test "under the Shafi'i method a repaid doubtful debt counts the years it was owed" do

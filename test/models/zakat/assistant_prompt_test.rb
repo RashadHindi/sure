@@ -28,6 +28,16 @@ class Zakat::AssistantPromptTest < ActiveSupport::TestCase
 
     @user.zakat_profile.update!(methodology: "shafii")
     assert_match "The user's zakat method: Shafi'i method.", Assistant.config_for(@zakat_chat.reload)[:instructions]
+
+    @user.zakat_profile.update!(methodology: "hanbali")
+    instructions = Assistant.config_for(@zakat_chat.reload)[:instructions]
+    assert_match "The user's zakat method: Hanbali method.", instructions
+    assert_match "a debt owed to Allah", instructions
+
+    @user.zakat_profile.update!(methodology: "maliki")
+    instructions = Assistant.config_for(@zakat_chat.reload)[:instructions]
+    assert_match "The user's zakat method: Maliki method.", instructions
+    assert_match "first set against belongings that could pay it", instructions
   end
 
   test "a general chat keeps the full assistant and never gets web search" do

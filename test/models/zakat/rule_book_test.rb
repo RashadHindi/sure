@@ -87,6 +87,59 @@ class Zakat::RuleBookTest < ActiveSupport::TestCase
     assert_empty Zakat::RuleBook::SHAFII_OTHER_VIEWS.keys - book.rules.map(&:key)
   end
 
+  test "the Hanbali rule book states the Hanbali rules and lists the school's own texts as other views" do
+    book = Zakat::RuleBook.new(Zakat::Methodology.for("hanbali"))
+    rules = book.rules.index_by(&:key)
+
+    assert_match "85 g of gold", rules["nisab"].app_rule
+    assert_match "One day below nisab restarts the year", rules["hawl_continuity"].app_rule
+    assert_match "has its own year in the Hanbali school", rules["new_wealth_and_paying_early"].app_rule
+    assert_match "only the instalments due in the next 12 months", rules["debts_you_owe"].app_rule
+    assert_match "subtracted from zakatable wealth until it is paid", rules["unpaid_zakat"].app_rule
+    assert_match "for every full year it was owed", rules["debts_owed_to_you"].app_rule
+    assert_match "exempt", rules["jewelry"].app_rule
+    assert_equal %w[hanbali_nisab hanbali_debts hanbali_unpaid_zakat hanbali_receivables hanbali_jewelry],
+                 rules.values_at("nisab", "debts_you_owe", "unpaid_zakat", "debts_owed_to_you", "jewelry").map(&:source_key)
+    assert rules["debts_you_owe"].other_views.any? { |v| v.view.include?("long-term loans included") }
+    assert_not rules["debts_you_owe"].other_views.any? { |v| v.held_by.start_with?("Hanbali school") }
+    assert rules["unpaid_zakat"].other_views.any? { |v| v.held_by.start_with?("Ibn Aqil") }
+    assert rules["jewelry"].other_views.any? { |v| v.held_by.start_with?("Ibn Baz") }
+    assert rules["nisab"].other_views.any? { |v| v.view.include?("595 g") }
+    assert_not rules["new_wealth_and_paying_early"].other_views.any? { |v| v.held_by.include?("Hanbali") }
+
+    assert_empty book.rules.reject(&:source_key)
+    book.rules.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
+    book.treatments.each { |t| assert t[:rule].present?, "#{t[:key]} has no rule text" }
+    assert_empty Zakat::RuleBook::HANBALI_OTHER_VIEWS.keys - book.rules.map(&:key)
+  end
+
+  test "the Maliki rule book states the Maliki rules and lists the school's other reports as other views" do
+    book = Zakat::RuleBook.new(Zakat::Methodology.for("maliki"))
+    rules = book.rules.index_by(&:key)
+
+    assert_match "85 g of gold", rules["nisab"].app_rule
+    assert_match "One day below nisab restarts the year", rules["hawl_continuity"].app_rule
+    assert_match "zakat may be paid only about a month early", rules["new_wealth_and_paying_early"].app_rule
+    assert_match "first set against belongings that could be sold to pay it", rules["debts_you_owe"].app_rule
+    assert_match "only the instalments due in the next 12 months count", rules["debts_you_owe"].app_rule
+    assert_match "in full, without being set against belongings first", rules["unpaid_zakat"].app_rule
+    assert_match "owes zakat once, for one year, when it is repaid", rules["debts_owed_to_you"].app_rule
+    assert_match "exempt", rules["jewelry"].app_rule
+    assert_equal %w[maliki_nisab maliki_new_wealth maliki_debts maliki_unpaid_zakat maliki_receivables maliki_jewelry],
+                 rules.values_at("nisab", "new_wealth_and_paying_early", "debts_you_owe", "unpaid_zakat", "debts_owed_to_you", "jewelry").map(&:source_key)
+    assert rules["debts_you_owe"].other_views.any? { |v| v.held_by.start_with?("The Maliki texts") }
+    assert_not rules["debts_you_owe"].other_views.any? { |v| v.held_by.start_with?("Maliki school") }
+    assert rules["unpaid_zakat"].other_views.any? { |v| v.held_by.start_with?("Sanad") }
+    assert rules["new_wealth_and_paying_early"].other_views.any? { |v| v.held_by.start_with?("Malik (") }
+    assert rules["debts_owed_to_you"].other_views.any? { |v| v.held_by.start_with?("IIFA Resolution 1") }
+    assert_not rules["debts_owed_to_you"].other_views.any? { |v| v.held_by.start_with?("Maliki school") }
+
+    assert_empty book.rules.reject(&:source_key)
+    book.rules.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
+    book.treatments.each { |t| assert t[:rule].present?, "#{t[:key]} has no rule text" }
+    assert_empty Zakat::RuleBook::MALIKI_OTHER_VIEWS.keys - book.rules.map(&:key)
+  end
+
   test "lists other schools' views next to the app's rule" do
     jewelry = @book.to_h[:rules].find { |r| r[:topic] == "Jewelry" }
 

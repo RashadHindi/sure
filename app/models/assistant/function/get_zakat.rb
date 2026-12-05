@@ -55,7 +55,7 @@ class Assistant::Function::GetZakat < Assistant::Function
       hawl_started_on: result.hawl_started_on,
       zakat_due_on: result.hawl_due_on,
       expected_zakat: money.call(result.projected_zakat + result.receipts_zakat),
-      zakat_on_repaid_doubtful_debts: result.receipts.map do |line|
+      zakat_on_repaid_debts: result.receipts.map do |line|
         { account: line.receipt.account.name, received_on: line.receipt.received_on, amount: money.call(line.value),
           years_of_zakat: line.years, zakat: money.call(line.zakat) }
       end,

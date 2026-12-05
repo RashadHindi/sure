@@ -64,7 +64,7 @@
         <% end %>
       <% end %>
 
-      <% if line.treatment == "receivable" && setting && !setting.debtor_can_pay && result.rules.zakat_on_debt_receipts? %>
+      <% if (line.notes & %i[doubtful_debt receivable_on_repayment]).any? %>
         <%= form_with model: ZakatDebtReceipt.new, url: account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
               class: "space-y-2 pt-3 border-t border-primary" do |f| %>
           <p class="text-xs font-medium text-primary"><%= t("zakat.accounts.record_receipt") %></p>
