@@ -7,6 +7,7 @@ current as records change.
 - Page: **Zakat** in the sidebar (`/zakat`).
 - Assistant: ask the chat "How much zakat do I owe, and why?" (`get_zakat` tool).
 - Detailed research notes with every citation: [research-notes.md](research-notes.md).
+- A demo user with round numbers and every expected figure: [demo-user.md](demo-user.md) (`bin/rails zakat:demo`).
 
 ## Methodology: General
 

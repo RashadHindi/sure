@@ -32,8 +32,8 @@
               </label>
             <% elsif line.treatment == "receivable" %>
               <label class="flex items-center gap-2 text-xs text-secondary">
-                <%= f.hidden_field :debtor_can_pay, value: false, id: nil %>
-                <%= f.check_box({ checked: setting.nil? || setting.debtor_can_pay, data: { auto_submit_form_target: "auto" } }, true, nil) %>
+                <%= f.check_box :debtor_can_pay, { checked: setting.nil? || setting.debtor_can_pay, id: "debtor_can_pay_#{account.id}",
+                      data: { auto_submit_form_target: "auto" } }, "true", "false" %>
                 <%= t(".debtor_can_pay") %>
               </label>
             <% end %>

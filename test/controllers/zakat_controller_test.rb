@@ -18,6 +18,32 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='zakat-chart']"
   end
 
+  test "renders every treatment's extra fields" do
+    settings = @user.zakat_account_settings
+    settings.create!(account: accounts(:other_asset), treatment: "receivable", debtor_can_pay: false)
+    settings.create!(account: accounts(:investment), treatment: "shares_long_term", zakatable_percent: 25)
+    settings.create!(account: accounts(:loan), treatment: "debt_long_term", annual_due_amount: 1_200)
+    @user.zakat_debt_receipts.create!(account: accounts(:other_asset), amount: 100, currency: "USD", received_on: Date.current)
+
+    get zakat_path
+
+    assert_response :success
+    assert_select "input[type=checkbox][name='zakat_account_setting[debtor_can_pay]']:not([checked])"
+    assert_select "input[name='zakat_account_setting[zakatable_percent]'][value='25.0']"
+    assert_select "input[name='zakat_account_setting[annual_due_amount]']"
+    assert_select "input[name='zakat_debt_receipt[amount]']"
+    assert_select "#zakat-history"
+  end
+
+  test "unticking the debtor checkbox saves false" do
+    account = accounts(:other_asset)
+    @user.zakat_account_settings.create!(account: account, treatment: "receivable")
+
+    patch account_zakat_path(account_id: account.id), params: { zakat_account_setting: { treatment: "receivable", debtor_can_pay: "false" } }
+
+    assert_not @user.zakat_account_settings.find_by(account: account).debtor_can_pay
+  end
+
   test "renders when the gold price is unavailable" do
     GoldPrice.delete_all
 
