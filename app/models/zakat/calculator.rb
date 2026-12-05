@@ -6,16 +6,28 @@ class Zakat::Calculator
   # COMEX gold futures (the nisab price source) start trading here.
   GOLD_HISTORY_START = Date.new(2000, 9, 1)
   MONTHS_SHOWN = 12
+  # Transactions in a category matching this (case-insensitive) are zakat payments.
+  PAYMENT_CATEGORY_PATTERN = "zakat|zakah|زكا".freeze
   CHART_YEARS = 2
 
   Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
   Receipt = Data.define(:receipt, :value, :zakat)
-  Due = Data.define(:date, :hawl_started_on, :wealth, :nisab, :zakat)
+  Payment = Data.define(:entry, :date, :value)
+  Due = Data.define(:date, :hawl_started_on, :wealth, :nisab, :zakat, :paid, :tracked) do
+    def outstanding = tracked ? [ zakat - paid, 0 ].max : BigDecimal("0")
+
+    def payment_status
+      return :not_tracked unless tracked
+      return :paid if paid >= zakat
+      paid.positive? ? :partial : :unpaid
+    end
+  end
   Month = Data.define(:month_end, :wealth, :nisab, :above_nisab, :estimate)
   Result = Data.define(
     :as_of, :currency, :rules, :status, :lines, :receipts, :wealth, :zakatable_assets, :deductions,
     :nisab, :gold_price_per_gram, :gold_price_date, :hawl_started_on, :hawl_due_on, :projected_zakat,
-    :receipts_zakat, :last_due, :resets, :monthly, :series, :warnings, :history_starts_on
+    :receipts_zakat, :last_due, :resets, :monthly, :series, :warnings, :history_starts_on,
+    :dues, :payments, :outstanding, :paid_in_advance, :payment_category_found, :payments_tracked_from
   ) do
     def above_nisab? = status == :in_hawl
   end
@@ -57,6 +69,7 @@ class Zakat::Calculator
       hawl_start = tracker.current_start
       flag_limited_history(hawl_start, tracker)
       receipts = receipt_lines(tracker)
+      dues, payments, advance = dues_with_payments(tracker)
 
       Result.new(
         as_of: as_of,
@@ -75,12 +88,18 @@ class Zakat::Calculator
         hawl_due_on: tracker.current_due_on,
         projected_zakat: status == :in_hawl ? (wealth * rules.rate).round(2) : BigDecimal("0"),
         receipts_zakat: receipts.sum(BigDecimal("0"), &:zakat),
-        last_due: tracker.due_events.last&.then { |e| Due.new(date: e.date, hawl_started_on: e.hawl_started_on, wealth: e.wealth, nisab: e.nisab, zakat: (e.wealth * rules.rate).round(2)) },
+        last_due: dues.last,
         resets: tracker.reset_events.last(5),
         monthly: monthly_breakdown,
         series: series_for_chart,
         warnings: warnings.uniq,
-        history_starts_on: history_starts_on
+        history_starts_on: history_starts_on,
+        dues: dues.reverse,
+        payments: payments,
+        outstanding: dues.sum(BigDecimal("0"), &:outstanding),
+        paid_in_advance: advance,
+        payment_category_found: payment_category_ids.any?,
+        payments_tracked_from: tracked_from(tracker)
       )
     end
 
@@ -276,6 +295,49 @@ class Zakat::Calculator
         value = to_family_currency(receipt.amount, receipt.currency, receipt.received_on) || BigDecimal("0")
         Receipt.new(receipt: receipt, value: value, zakat: (value * rules.rate).round(2))
       end
+    end
+
+    # Dues before this date are assumed settled outside the app; by default
+    # only the latest zakat date onward is tracked.
+    def tracked_from(tracker)
+      profile.payments_tracked_from || tracker.due_events.last&.date || as_of
+    end
+
+    # Applies zakat payments to the oldest tracked due first. Payments made
+    # before a due date count toward it (paying early is allowed once nisab is
+    # reached); anything left over is paid in advance toward the next due.
+    def dues_with_payments(tracker)
+      from = tracked_from(tracker)
+      first_tracked = tracker.due_events.find { |e| e.date >= from }
+      payments = zakat_payments(since: first_tracked&.hawl_started_on || tracker.current_start || from)
+      remaining = [ payments.sum(BigDecimal("0"), &:value), BigDecimal("0") ].max
+
+      dues = tracker.due_events.map do |event|
+        zakat = (event.wealth * rules.rate).round(2)
+        tracked = event.date >= from
+        paid = tracked ? [ remaining, zakat ].min : BigDecimal("0")
+        remaining -= paid
+        Due.new(date: event.date, hawl_started_on: event.hawl_started_on, wealth: event.wealth,
+                nisab: event.nisab, zakat: zakat, paid: paid, tracked: tracked)
+      end
+
+      [ dues, payments, remaining ]
+    end
+
+    def payment_category_ids
+      @payment_category_ids ||= user.family.categories.where("categories.name ~* ?", PAYMENT_CATEGORY_PATTERN).pluck(:id)
+    end
+
+    # Outflows (positive amounts) in a zakat category from accounts in the user's finances.
+    def zakat_payments(since:)
+      return [] if payment_category_ids.empty?
+
+      Entry.joins("INNER JOIN transactions ON transactions.id = entries.entryable_id")
+           .where(entryable_type: "Transaction", account_id: accounts.map(&:id), excluded: false)
+           .where(transactions: { category_id: payment_category_ids })
+           .where(date: since..as_of)
+           .order(:date)
+           .map { |entry| Payment.new(entry: entry, date: entry.date, value: to_family_currency(entry.amount.to_d, entry.currency, entry.date) || BigDecimal("0")) }
     end
 
     # What zakat would be if the zakat date fell at each month end (an estimate),

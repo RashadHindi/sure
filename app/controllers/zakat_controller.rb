@@ -9,7 +9,7 @@ class ZakatController < ApplicationController
   def profile
     profile = Current.user.zakat_profile || Current.user.build_zakat_profile
     if profile.update(profile_params)
-      redirect_to zakat_path, notice: t("zakat.profile.saved")
+      redirect_to zakat_path(anchor: params[:return_to].presence_in(%w[zakat-history])), notice: t("zakat.profile.saved")
     else
       redirect_to zakat_path, alert: profile.errors.full_messages.to_sentence
     end
@@ -44,7 +44,7 @@ class ZakatController < ApplicationController
 
   private
     def profile_params
-      params.require(:zakat_profile).permit(:year_basis)
+      params.require(:zakat_profile).permit(:year_basis, :payments_tracked_from)
     end
 
     def account_setting_params

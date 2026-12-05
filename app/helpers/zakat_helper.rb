@@ -27,10 +27,15 @@ module ZakatHelper
       currency: result.currency,
       series: result.series,
       resets: result.resets.map { |e| { date: e.date.iso8601 } },
-      dues: [ result.last_due ].compact.map { |d| { date: d.date.iso8601, zakat: d.zakat.to_f } },
+      dues: result.dues.map { |d| { date: d.date.iso8601, zakat: d.zakat.to_f } },
       hawlStart: result.hawl_started_on&.iso8601,
       hawlDue: result.hawl_due_on&.iso8601
     }
+  end
+
+  def zakat_payment_pill(due)
+    tone = { paid: :green, partial: :amber, unpaid: :red, not_tracked: :gray }.fetch(due.payment_status)
+    render DS::Pill.new(label: t("zakat.history.status.#{due.payment_status}"), tone: tone)
   end
 
   def zakat_hawl_percent(result)

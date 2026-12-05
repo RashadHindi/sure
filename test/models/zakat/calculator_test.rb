@@ -112,6 +112,56 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal 2_577, calculate.projected_zakat
   end
 
+  test "the hawl is anchored at the first record, not a fixed window" do
+    create_account("Checking", Depository.new, opening: 20_000, opened_on: @as_of - 5 * 354 - 10)
+
+    result = calculate
+
+    assert_equal 5, result.dues.size
+    assert_equal @as_of - 10, result.last_due.date
+    # The records begin above nisab, so the real hawl may predate them.
+    assert_includes result.warnings, [ :limited_history, @as_of - 5 * 354 - 10 ]
+  end
+
+  test "payments in a Zakat category settle the latest due, oldest first" do
+    checking = create_account("Checking", Depository.new, opening: 20_000, opened_on: @as_of - 400)
+    category = @family.categories.create!(name: "Zakat", color: "#4da568")
+    create_transaction(account: checking, date: @as_of - 30, amount: 300, currency: "USD", category: category)
+    materialize(checking)
+
+    due = calculate.last_due
+    assert_equal :partial, due.payment_status
+    assert_equal 300, due.paid
+    assert_equal 200, calculate.outstanding
+
+    create_transaction(account: checking, date: @as_of - 5, amount: 250, currency: "USD", category: category)
+    materialize(checking)
+
+    result = calculate
+    assert_equal :paid, result.last_due.payment_status
+    assert_equal 0, result.outstanding
+    assert_equal 50, result.paid_in_advance
+  end
+
+  test "older dues are not tracked unless the user tracks payments from an earlier date" do
+    create_account("Checking", Depository.new, opening: 20_000, opened_on: @as_of - 800)
+
+    result = calculate
+    assert_equal [ :unpaid, :not_tracked ], result.dues.map(&:payment_status)
+    assert_equal 500, result.outstanding
+
+    @user.create_zakat_profile!(payments_tracked_from: @as_of - 800)
+    assert_equal 1_000, calculate.outstanding
+  end
+
+  test "without a Zakat category nothing is treated as a payment" do
+    create_account("Checking", Depository.new, opening: 20_000, opened_on: @as_of - 400)
+
+    result = calculate
+    assert_not result.payment_category_found
+    assert_equal :unpaid, result.last_due.payment_status
+  end
+
   private
     def calculate
       Zakat::Calculator.new(@user.reload, as_of: @as_of).result

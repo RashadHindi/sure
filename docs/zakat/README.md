@@ -46,6 +46,32 @@ settings: nisab metal, hawl continuity, jewelry and debt deduction.
 | Debts due now (credit cards, other liabilities) | Deducted in full. | AAOIFI SS 35 |
 | Long-term loans | Only the **next 12 months of instalments** are deducted: the loan's monthly payment × 12 when Sure knows it, or an amount the user enters. | AAOIFI SS 35 |
 
+## Finding the hawl
+
+The app does not ask for a start date. It reads the user's daily balances **from
+their first record in Sure** (as far back as gold prices exist, Sept 2000) and
+walks forward one day at a time:
+
+1. On each day it compares net zakatable wealth with that day's nisab (85 g × that day's gold price).
+2. The first day wealth reaches nisab starts a hawl.
+3. Any day below nisab cancels it (majority view). The next day at nisab starts a new one.
+4. After 354 days (365 for a solar year), zakat is due on the wealth held that day, and the next hawl starts the same day.
+
+Each hawl starts where the previous one ended, so the zakat date is anchored at
+the **last day wealth fell below nisab**, which may be many years back. That is
+why the whole history is read rather than a fixed window. Paying zakat is an
+ordinary outflow, so if a payment takes wealth below nisab the next hawl
+correctly restarts.
+
+## Zakat paid
+
+Payments are transactions in a category whose name contains "Zakat", "Zakah" or
+"زكا", from accounts in the user's finances. They are applied to the oldest
+unpaid zakat date first. Paying before a due date counts toward it (ta'jil), and
+any surplus shows as paid in advance toward the next zakat. By default only the
+most recent zakat date is tracked, so older years computed from history aren't
+reported as unpaid. Users move "Track payments from" earlier to include them.
+
 ## How users use it
 
 1. Open **Zakat**. No setup is needed: every account gets a default treatment
@@ -83,7 +109,7 @@ zakat date.
 | `Zakat::HawlTracker` | Pure engine: walks daily wealth against daily nisab and emits `due` and `reset` events. Unit-tested on its own. |
 | `Zakat::Calculator` | Builds the daily series from balances (forward-filled, converted at month-end rates), applies treatments, runs the tracker and returns a `Result`. |
 | `GoldPrice` | Daily USD-per-gram cache. Fetched from Yahoo Finance (history) with a gold-api.com spot fallback; refreshed daily by `GoldPriceSyncJob`. Page loads retry a failing provider at most hourly. |
-| `ZakatProfile` | Per-user settings (methodology, lunar or solar year). |
+| `ZakatProfile` | Per-user settings (methodology, lunar or solar year, and the date payments are tracked from). |
 | `ZakatAccountSetting` | Per-user, per-account treatment, plus the long-term share percentage, yearly loan instalments, and whether a debtor can pay. |
 | `ZakatDebtReceipt` | Repayments on doubtful debts (one year of zakat each). |
 | `Assistant::Function::GetZakat` | Exposes the same result to the AI assistant and MCP clients. |
@@ -115,7 +141,8 @@ those accounts. No existing data or permission is changed.
 - Business (company) zakat. Inventory and receivables can be approximated by
   marking accounts as trade goods or money owed to you.
 - Gold by karat or weight. Gold is counted at the value recorded in Sure.
-- Tracking zakat already paid, and Hijri-calendar dates in the UI.
+- Hijri-calendar dates in the UI, and entering a known zakat date by hand.
+- Unpaid zakat from earlier years is not deducted as a debt from later years' wealth.
 - The exception that the Maliki and preferred Shafi'i views make for trade goods
   (nisab checked only at year end) is not applied separately.
 - Wealth before the first record in Sure.

@@ -58,6 +58,28 @@ en:
       receipts: Includes %{amount} on repaid doubtful debts.
       last_due: "Zakat became due on %{date}: %{amount}"
       last_due_detail: "On wealth of %{wealth} (nisab that day %{nisab})."
+      paid_in_advance: "%{amount} already paid in advance toward this."
+      outstanding: "Zakat still to pay: %{amount}"
+      outstanding_hint: Record payments in a category named "Zakat". See your zakat history below.
+    history:
+      title: Zakat history
+      subtitle: Each date zakat became due, and what you've paid. Payments are transactions in a category named "Zakat", applied to the oldest unpaid zakat first; payments made before a due date count toward it.
+      tracked_from: Track payments from
+      no_category: To track what you've paid, create a category named "Zakat" (or "زكاة") and assign your zakat payments to it.
+      empty: Zakat hasn't become due yet. Your first zakat date appears here once a full zakat year above nisab completes.
+      due_date: Zakat date
+      wealth: Wealth that day
+      zakat: Zakat due
+      paid: Paid
+      status_header: Status
+      payments_title:
+        one: 1 zakat payment
+        other: "%{count} zakat payments"
+      status:
+        paid: Paid
+        partial: Partly paid
+        unpaid: Unpaid
+        not_tracked: Not tracked
     chart:
       title: Wealth against nisab
       subtitle: Your net zakatable wealth each day for the last two zakat years, against the nisab on that day's gold price.
@@ -87,7 +109,7 @@ en:
         - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
         - Gold priced in karats. Investment gold accounts are counted at the value you record in Sure.
         - Each member's zakat is personal. Accounts shared with you count only if they're included in your finances; mark accounts that aren't yours as "Not mine".
-        - Zakat already paid is not tracked yet.
+        - Zakat already paid is only recognised when the payment is in a category named "Zakat". Unpaid zakat from earlier years is not deducted as a debt.
         - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
       disclaimer: This is an estimate to help you prepare. For your own situation, ask a qualified scholar.
     treatments:

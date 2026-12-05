@@ -49,9 +49,20 @@
     <% if result.receipts_zakat.positive? %>
       <p class="text-xs text-secondary mt-1"><%= t(".receipts", amount: zakat_money(result.receipts_zakat, currency)) %></p>
     <% end %>
-    <% if result.last_due %>
+    <% if result.paid_in_advance.positive? %>
+      <p class="text-xs text-success mt-1"><%= t(".paid_in_advance", amount: zakat_money(result.paid_in_advance, currency)) %></p>
+    <% end %>
+    <% if result.outstanding.positive? %>
+      <div class="mt-3 p-3 rounded-lg bg-destructive/10 text-sm">
+        <p class="text-destructive font-medium privacy-sensitive"><%= t(".outstanding", amount: zakat_money(result.outstanding, currency)) %></p>
+        <p class="text-xs text-secondary"><%= t(".outstanding_hint") %></p>
+      </div>
+    <% elsif result.last_due %>
       <div class="mt-3 p-3 rounded-lg bg-surface-inset text-sm">
-        <p class="text-primary font-medium"><%= t(".last_due", date: format_date(result.last_due.date), amount: zakat_money(result.last_due.zakat, currency)) %></p>
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-primary font-medium"><%= t(".last_due", date: format_date(result.last_due.date), amount: zakat_money(result.last_due.zakat, currency)) %></p>
+          <%= zakat_payment_pill(result.last_due) %>
+        </div>
         <p class="text-xs text-secondary"><%= t(".last_due_detail", wealth: zakat_money(result.last_due.wealth, currency), nisab: zakat_money(result.last_due.nisab, currency)) %></p>
       </div>
     <% end %>

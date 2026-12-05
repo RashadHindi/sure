@@ -21,6 +21,7 @@
 
   <%= render "zakat/summary", result: @result, currency: currency %>
   <%= render "zakat/chart", result: @result %>
+  <%= render "zakat/history", result: @result, profile: @profile, currency: currency %>
   <%= render "zakat/monthly", result: @result, currency: currency %>
   <%= render "zakat/accounts", result: @result, currency: currency, settings: @settings %>
   <%= render "zakat/rules", result: @result %>

@@ -11,8 +11,9 @@ class Assistant::Function::GetZakat < Assistant::Function
         isn't counted.
 
         It returns the calculation the app's Zakat page shows: the methodology and its rules,
-        the nisab in gold, the current zakat year (hawl), the expected zakat, the last date
-        zakat became due, a monthly estimate, and every account with its treatment, the amount
+        the nisab in gold, the current zakat year (hawl), the expected zakat, each past zakat
+        date with what was paid (payments are transactions in a "Zakat" category) and what is
+        still outstanding, a monthly estimate, and every account with its treatment, the amount
         counted or deducted, and the source (resolution or school) behind the rule.
 
         Explain answers using the returned rules and sources. Say it is an estimate and that
@@ -49,11 +50,20 @@ class Assistant::Function::GetZakat < Assistant::Function
       hawl_started_on: result.hawl_started_on,
       zakat_due_on: result.hawl_due_on,
       expected_zakat: money.call(result.projected_zakat + result.receipts_zakat),
-      last_zakat_due: result.last_due && {
-        date: result.last_due.date,
-        amount: money.call(result.last_due.zakat),
-        wealth_that_day: money.call(result.last_due.wealth)
-      },
+      outstanding_zakat: money.call(result.outstanding),
+      paid_in_advance: money.call(result.paid_in_advance),
+      payments_tracked_from: result.payments_tracked_from,
+      payment_category_found: result.payment_category_found,
+      zakat_history: result.dues.first(10).map do |due|
+        {
+          date: due.date,
+          hawl_started_on: due.hawl_started_on,
+          wealth_that_day: money.call(due.wealth),
+          zakat_due: money.call(due.zakat),
+          paid: due.tracked ? money.call(due.paid) : nil,
+          status: due.payment_status
+        }
+      end,
       last_hawl_reset: result.resets.last&.date,
       accounts: result.lines.map do |line|
         {

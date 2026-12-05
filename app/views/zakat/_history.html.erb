@@ -1,0 +1,62 @@
+<%= render DS::Card.new(id: "zakat-history") do %>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+      <p class="text-xs text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= form_with model: profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex items-center gap-2 text-xs" do |f| %>
+      <%= hidden_field_tag :return_to, "zakat-history" %>
+      <%= f.label :payments_tracked_from, t(".tracked_from"), class: "text-secondary" %>
+      <%= f.date_field :payments_tracked_from, value: result.payments_tracked_from, max: result.as_of,
+            class: "bg-container border border-primary rounded px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+    <% end %>
+  </div>
+
+  <% unless result.payment_category_found %>
+    <div class="mt-4">
+      <%= render DS::Alert.new(variant: :info, message: t(".no_category")) %>
+    </div>
+  <% end %>
+
+  <% if result.dues.empty? %>
+    <p class="text-sm text-secondary mt-4"><%= t(".empty") %></p>
+  <% else %>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-secondary">
+            <th class="py-2 font-medium"><%= t(".due_date") %></th>
+            <th class="py-2 font-medium text-right"><%= t(".wealth") %></th>
+            <th class="py-2 font-medium text-right"><%= t(".zakat") %></th>
+            <th class="py-2 font-medium text-right"><%= t(".paid") %></th>
+            <th class="py-2 font-medium text-right"><%= t(".status_header") %></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-primary">
+          <% result.dues.each do |due| %>
+            <tr class="<%= "text-subdued" unless due.tracked %>">
+              <td class="py-2"><%= format_date(due.date) %></td>
+              <td class="py-2 text-right privacy-sensitive"><%= zakat_money(due.wealth, result.currency) %></td>
+              <td class="py-2 text-right font-medium privacy-sensitive"><%= zakat_money(due.zakat, result.currency) %></td>
+              <td class="py-2 text-right privacy-sensitive"><%= due.tracked ? zakat_money(due.paid, result.currency) : "—" %></td>
+              <td class="py-2 text-right"><%= zakat_payment_pill(due) %></td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <% if result.payments.any? %>
+    <%= render DS::Disclosure.new(title: t(".payments_title", count: result.payments.size), class: "mt-4") do %>
+      <ul class="text-sm divide-y divide-primary">
+        <% result.payments.each do |payment| %>
+          <li class="py-2 flex items-center justify-between">
+            <span class="text-primary"><%= format_date(payment.date) %> · <%= payment.entry.name %> <span class="text-xs text-secondary">(<%= payment.entry.account.name %>)</span></span>
+            <span class="font-medium privacy-sensitive text-primary"><%= zakat_money(payment.value, result.currency) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+  <% end %>
+<% end %>
