@@ -54,6 +54,8 @@ module Assistant::Configurable
 
   class_methods do
     def config_for(chat)
+      return Zakat::AssistantPrompt.config_for(chat) if chat.zakat?
+
       preferred_currency = Money::Currency.new(chat.user.family.currency)
       preferred_date_format = chat.user.family.date_format
 

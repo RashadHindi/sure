@@ -78,6 +78,7 @@ module Assistant
         Function::GetHoldings,
         Function::GetBalanceSheet,
         Function::GetZakat,
+        Function::GetZakatRules,
         Function::GetIncomeStatement,
         Function::GetBudget,
         Function::ImportBankStatement,
@@ -122,6 +123,10 @@ module Assistant
 
       def implementation_for(chat)
         raise Error, "chat is required" if chat.blank?
+        # Zakat chats keep their zakat-only instructions and tools, which an
+        # external agent wouldn't follow.
+        return Assistant::Builtin if chat.zakat?
+
         type = chat.user&.family&.effective_assistant_type || "builtin"
         REGISTRY.fetch(type) { REGISTRY["builtin"] }
       end

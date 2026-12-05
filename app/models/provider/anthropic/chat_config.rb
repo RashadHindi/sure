@@ -63,9 +63,11 @@ class Provider::Anthropic::ChatConfig
     end
 
     def build_tools
-      return [] if @functions.blank?
+      # Provider-hosted tools (OpenAI web search) have no Anthropic equivalent here.
+      functions = Array(@functions).reject { |fn| fn[:hosted] }
+      return [] if functions.blank?
 
-      tools = @functions.map do |fn|
+      tools = functions.map do |fn|
         {
           name: fn[:name],
           description: fn[:description],

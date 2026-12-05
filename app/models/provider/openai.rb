@@ -16,6 +16,8 @@ class Provider::Openai < Provider
   SUPPORTED_MODELS = %w[gpt-4 gpt-5 gpt-6 o1 o3].freeze
   VISION_CAPABLE_MODEL_PREFIXES = %w[gpt-4o gpt-4-turbo gpt-4.1 gpt-5 gpt-6 o1 o3].freeze
   PDF_COMPLETION_LIMIT_MODEL_PREFIXES = %w[gpt-6 o1 o3].freeze
+  # Models the Responses API runs its hosted web_search tool for (gpt-4.1-nano does not).
+  WEB_SEARCH_MODEL_PATTERN = /\A(?:gpt-4o|gpt-4\.1(?!-nano)|gpt-5|gpt-6|o3|o4-mini)/
   # api.openai.com and its regional hosts (us.api.openai.com), which some keys must use
   HOSTED_API_HOST = /\A(?:[a-z0-9-]+\.)?api\.openai\.com\z/
 
@@ -541,7 +543,7 @@ class Provider::Openai < Provider
         session_client = with_session_headers(session_id: session_id)
 
         chat_config = ChatConfig.new(
-          functions: functions,
+          functions: functions.reject { |fn| fn[:hosted] && !hosted_tool_supported?(fn[:hosted], model) },
           function_results: function_results
         )
 
@@ -798,7 +800,13 @@ class Provider::Openai < Provider
       payload
     end
 
+    # Provider-hosted tools (web search) exist only on the Responses API.
+    def hosted_tool_supported?(tool, model)
+      tool == "web_search" && WEB_SEARCH_MODEL_PATTERN.match?(model.to_s)
+    end
+
     def build_generic_tools(functions)
+      functions = Array(functions).reject { |fn| fn[:hosted] }
       return [] if functions.blank?
 
       functions.map do |fn|

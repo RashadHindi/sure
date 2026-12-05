@@ -117,6 +117,16 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Hello", chat.messages.find_by!(type: "UserMessage").content
   end
 
+  test "creates a zakat chat and ignores unknown kinds" do
+    Usage.stubs(:capture)
+
+    post chats_url, params: { chat: { content: "How much zakat do I owe?", ai_model: "gpt-4.1", kind: "zakat" } }
+    assert Chat.order(created_at: :desc).first.zakat?
+
+    post chats_url, params: { chat: { content: "Hello", ai_model: "gpt-4.1", kind: "admin" } }
+    assert Chat.order(created_at: :desc).first.general?
+  end
+
   test "redirects to chats index instead of creating a chat if AI is disabled" do
     @user.update!(ai_enabled: false)
 

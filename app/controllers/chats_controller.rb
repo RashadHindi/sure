@@ -25,7 +25,8 @@ class ChatsController < ApplicationController
   end
 
   def create
-    @chat = Current.user.chats.start!(chat_params[:content], model: chat_params[:ai_model])
+    @chat = Current.user.chats.start!(chat_params[:content], model: chat_params[:ai_model],
+                                      kind: params.dig(:chat, :kind).presence_in(Chat.kinds.keys) || "general")
     set_last_viewed_chat(@chat)
     redirect_to chat_path(@chat, thinking: true)
   end

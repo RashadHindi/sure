@@ -51,5 +51,9 @@
     <% tabs.with_panel(tab_id: "rules") do %>
       <%= render "zakat/rules", result: @result %>
     <% end %>
+
+    <% tabs.with_panel(tab_id: "ask_ai") do %>
+      <%= render "zakat/ask_ai" %>
+    <% end %>
   <% end %>
 </div>

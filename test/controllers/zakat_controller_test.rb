@@ -21,6 +21,25 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=search][aria-label='Search accounts']"
   end
 
+  test "the Ask AI tab starts zakat chats" do
+    User.any_instance.stubs(:ai_available?).returns(true)
+    @user.update!(ai_enabled: true)
+
+    get zakat_path(tab: "ask_ai")
+
+    assert_select "#zakat-ask-ai form[action='#{chats_path}'] input[name='chat[kind]'][value=zakat]"
+    assert_select "#zakat-ask-ai textarea[name='chat[content]']"
+  end
+
+  test "the Ask AI tab explains when AI isn't set up" do
+    User.any_instance.stubs(:ai_available?).returns(false)
+
+    get zakat_path(tab: "ask_ai")
+
+    assert_select "#zakat-ask-ai", text: /isn't set up/
+    assert_select "#zakat-ask-ai form", count: 0
+  end
+
   test "opens the tab named in the URL" do
     get zakat_path(tab: "history")
 

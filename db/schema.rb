@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -426,11 +426,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_100000) do
     t.datetime "created_at", null: false
     t.jsonb "error"
     t.string "instructions"
+    t.string "kind", default: "general", null: false
     t.string "latest_assistant_response_id"
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
     t.index ["user_id"], name: "index_chats_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['general'::character varying::text, 'zakat'::character varying::text])", name: "chk_chats_kind"
   end
 
   create_table "coinbase_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

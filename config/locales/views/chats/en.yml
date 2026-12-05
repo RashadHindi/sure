@@ -17,6 +17,8 @@ en:
       evaluate_portfolio: "Evaluate investment portfolio"
       spending_insights: "Show spending insights"
       unusual_patterns: "Find unusual patterns"
+    chat_title:
+      zakat: Zakat
     chat:
       edit_chat_title: "Edit chat title"
       delete_chat: "Delete chat"

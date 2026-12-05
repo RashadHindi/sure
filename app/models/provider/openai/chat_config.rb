@@ -6,6 +6,8 @@ class Provider::Openai::ChatConfig
 
   def tools
     functions.map do |fn|
+      next { type: fn[:hosted] } if fn[:hosted]
+
       {
         type: "function",
         name: fn[:name],
