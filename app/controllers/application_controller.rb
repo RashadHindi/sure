@@ -87,10 +87,11 @@ class ApplicationController < ActionController::Base
       end
     end
 
-    # By default, we show the user the last chat they interacted with
+    # By default, we show the user the last chat they interacted with. Zakat chats
+    # stay on the Zakat page, whose assistant opens them itself (ZakatController#show).
     def set_default_chat
       @last_viewed_chat = Current.user&.last_viewed_chat
-      @chat = @last_viewed_chat
+      @chat = @last_viewed_chat unless @last_viewed_chat&.zakat?
     end
 
     def set_active_storage_url_options

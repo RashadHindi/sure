@@ -4,7 +4,7 @@
 
     <h1 class="sr-only"><%= @chat.title %></h1>
 
-    <div class="flex flex-col h-full">
+    <div class="flex flex-col h-full" data-chat-kind="<%= @chat.kind %>">
       <div class="md:p-4">
         <%= render "chats/chat_nav", chat: @chat %>
 
@@ -24,7 +24,7 @@
           <% end %>
         <% else %>
           <div class="mt-auto">
-            <%= render "chats/ai_greeting", context: "chat" %>
+            <%= @chat.zakat? ? render("chats/zakat_greeting") : render("chats/ai_greeting", context: "chat") %>
           </div>
         <% end %>
 

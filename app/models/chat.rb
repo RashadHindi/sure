@@ -32,16 +32,20 @@ class Chat < ApplicationRecord
   has_one :viewer, class_name: "User", foreign_key: :last_viewed_chat_id, dependent: :nullify # "Last chat user has viewed"
   has_many :messages, dependent: :destroy
 
+  # A zakat chat answers only zakat questions, from the app's zakat rule book.
+  enum :kind, { general: "general", zakat: "zakat" }, validate: true, default: "general"
+
   validates :title, presence: true
 
   scope :ordered, -> { order(created_at: :desc) }
 
   class << self
-    def start!(prompt, model:)
+    def start!(prompt, model:, kind: "general")
       # Ensure we have a valid model by using the default if none provided
       effective_model = model.presence || default_model
 
       create!(
+        kind: kind,
         title: generate_title(prompt),
         messages: [ UserMessage.new(content: prompt, ai_model: effective_model) ]
       )

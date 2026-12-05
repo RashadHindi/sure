@@ -130,3 +130,10 @@ backfill_account_logos:
   active_job: true
   queue: "scheduled"
   description: "Fetches icons for accounts with an institution domain and no logo"
+
+sync_gold_prices:
+  cron: "30 6 * * *" # daily
+  class: "GoldPriceSyncJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Caches the daily gold price used for the Zakat nisab"

@@ -1,0 +1,43 @@
+<%# The opening of a zakat chat: what the zakat assistant does and questions to start with. %>
+<% starters = %w[explain home_and_car jewelry_views debts_views not_covered arabic] %>
+<% method = (Current.user.zakat_profile || ZakatProfile.new).methodology %>
+<%# The method is read by the zakat-assistant controller, which reloads this greeting when the user switches method. %>
+<div class="flex items-start w-full gap-3 p-2" data-testid="zakat-greeting" data-zakat-greeting-method="<%= method %>">
+  <%= render "chats/ai_avatar" %>
+
+  <div class="max-w-[85%] text-sm space-y-4 text-primary">
+    <p><%= t(".greeting", name: Current.user&.first_name || t("chats.ai_greeting.there")) %></p>
+
+    <p><%= t(".method_html", method: t("zakat.methodologies.#{method}.short")) %></p>
+
+    <ul class="space-y-1.5 text-secondary">
+      <% %w[rules numbers compare].each do |point| %>
+        <li class="flex items-start gap-2">
+          <%= icon "check", size: "sm", color: "success", class: "mt-0.5 shrink-0" %>
+          <span><%= t(".points.#{point}") %></span>
+        </li>
+      <% end %>
+    </ul>
+
+    <% if Current.user.ai_enabled? %>
+      <div class="space-y-3">
+        <p><%= t(".questions_intro") %></p>
+
+        <div class="space-y-2.5">
+          <% starters.each do |starter| %>
+            <button type="button"
+                    data-action="chat#submitSampleQuestion"
+                    data-chat-question-param="<%= t(".starters.#{starter}") %>"
+                    dir="auto"
+                    class="w-fit max-w-full flex items-start gap-2 text-left border border-tertiary rounded-xl py-1.5 px-2.5 hover:bg-surface-inset">
+              <%= icon "message-circle-question", class: "mt-0.5 shrink-0" %>
+              <span><%= t(".starters.#{starter}") %></span>
+            </button>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <p class="text-xs text-subdued"><%= t(".disclaimer") %></p>
+  </div>
+</div>

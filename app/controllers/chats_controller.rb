@@ -8,7 +8,9 @@ class ChatsController < ApplicationController
 
   def index
     @chat = nil # override application_controller default behavior of setting @chat to last viewed chat
-    @chats = Current.user.chats.order(created_at: :desc)
+    # Zakat chats have their own list, opened from a zakat chat.
+    @kind = params[:kind].presence_in(Chat.kinds.keys) || "general"
+    @chats = Current.user.chats.where(kind: @kind).ordered
   end
 
   def show
@@ -16,8 +18,10 @@ class ChatsController < ApplicationController
   end
 
   def new
+    kind = params[:kind].presence_in(Chat.kinds.keys) || "general"
     @chat = Current.user.chats.new(
-      title: t(".default_title", timestamp: Time.current.strftime("%Y-%m-%d %H:%M"))
+      kind: kind,
+      title: kind == "zakat" ? t(".zakat_title") : t(".default_title", timestamp: Time.current.strftime("%Y-%m-%d %H:%M"))
     )
     # "Dig in with AI" prefills the message so the user can edit it before sending.
     # Same account check as InsightsController, so a hidden insight stays hidden.
@@ -25,7 +29,8 @@ class ChatsController < ApplicationController
   end
 
   def create
-    @chat = Current.user.chats.start!(chat_params[:content], model: chat_params[:ai_model])
+    @chat = Current.user.chats.start!(chat_params[:content], model: chat_params[:ai_model],
+                                      kind: params.dig(:chat, :kind).presence_in(Chat.kinds.keys) || "general")
     set_last_viewed_chat(@chat)
     redirect_to chat_path(@chat, thinking: true)
   end
@@ -44,9 +49,9 @@ class ChatsController < ApplicationController
 
   def destroy
     @chat.destroy
-    clear_last_viewed_chat
+    clear_last_viewed_chat unless @chat.zakat?
 
-    redirect_to chats_path, notice: t(".notice")
+    redirect_to chats_path(kind: (@chat.kind if @chat.zakat?)), notice: t(".notice")
   end
 
   def retry
@@ -59,8 +64,9 @@ class ChatsController < ApplicationController
       @chat = Current.user.chats.find(params[:id])
     end
 
+    # Every page's assistant reopens this chat, so a zakat chat is not remembered here.
     def set_last_viewed_chat(chat)
-      Current.user.update!(last_viewed_chat: chat)
+      Current.user.update!(last_viewed_chat: chat) unless chat.zakat?
     end
 
     def clear_last_viewed_chat

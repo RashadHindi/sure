@@ -1,6 +1,7 @@
 <div data-controller="chat hotkey" data-chat-response-timeout-value="<%= Chat.response_timeout_ms %>" class="h-full">
+  <% zakat = @kind == "zakat" %>
   <%= turbo_frame_tag chat_frame do %>
-    <div class="flex flex-col h-full md:p-4">
+    <div class="flex flex-col h-full md:p-4" data-chat-kind="<%= @kind %>">
       <% if show_demo_warning? %>
         <%= render "shared/demo_warning",
           title: t("chats.demo_banner_title"),
@@ -10,18 +11,18 @@
       <% if @chats.any? %>
         <div class="grow flex flex-col">
           <div class="flex items-center justify-between my-6">
-            <h1 class="text-xl font-medium"><%= t(".chats") %></h1>
+            <h1 class="text-xl font-medium"><%= t(zakat ? ".zakat_chats" : ".chats") %></h1>
             <%= render DS::Link.new(
               id: "new-chat",
               icon: "plus",
               variant: "icon",
-              href: new_chat_path,
+              href: new_chat_path(kind: (@kind if zakat)),
               frame: chat_frame,
               text: t(".new_chat")
             ) %>
           </div>
           <div class="space-y-2 px-0.5">
-            <%= render @chats %>
+            <%= render partial: "chats/chat", collection: @chats %>
           </div>
           <%# The mobile "Assistant" nav item lands here and the layout's
               consent prompt only lives in the desktop sidebar, so an
@@ -32,11 +33,11 @@
         </div>
       <% else %>
         <div class="grow flex flex-col">
-          <h1 class="sr-only"><%= t(".chats") %></h1>
+          <h1 class="sr-only"><%= t(zakat ? ".zakat_chats" : ".chats") %></h1>
           <div class="mt-auto py-8">
-            <%= render "chats/ai_greeting" %>
+            <%= zakat ? render("chats/zakat_greeting") : render("chats/ai_greeting") %>
           </div>
-          <%= render "chats/chat_composer" %>
+          <%= render "chats/chat_composer", chat: (Chat.new(kind: "zakat") if zakat) %>
         </div>
       <% end %>
     </div>

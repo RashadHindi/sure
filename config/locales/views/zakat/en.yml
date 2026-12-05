@@ -1,0 +1,456 @@
+---
+en:
+  breadcrumbs:
+    zakat: Zakat
+  zakat:
+    show:
+      title: Zakat
+      subtitle: Calculated from your accounts, with every rule explained.
+      methodology: Method
+      year_basis: Zakat year
+      tabs:
+        overview: Overview
+        accounts: Accounts
+        calculation: Calculation
+        history: History
+        rules: Rules
+      ask_ai: Ask AI
+    overview:
+      title: Your zakat at a glance
+      wealth: Zakatable wealth
+      nisab: Nisab
+      nisab_hint: value of %{grams} g of gold today
+      last_due: Last zakat due
+      paid: Paid
+      outstanding: Still to pay
+      outstanding_hint: from your last zakat date
+      next: Next zakat
+      next_hint:
+        one: "%{date}, tomorrow"
+        other: "%{date}, in %{count} days"
+      none_yet: no zakat date yet
+      no_hawl: no zakat year running
+      next_if_above: "%{date}, if you're at or above nisab then"
+    profile:
+      saved: Zakat settings saved.
+    accounts:
+      saved: Updated how %{name} counts toward zakat.
+      title: Your accounts
+      subtitle: We decide how each account counts from its type and name. Tap "Change how it counts" on a card if it doesn't match how you hold it.
+      search: Search accounts
+      filter: Show accounts
+      chips:
+        all: All
+        counted: Counted
+        deducted: Debts
+        exempt: Not counted
+      no_match: No accounts match your search.
+      change: Change how it counts
+      counts_as: Counts as
+      balance: "Balance %{amount}"
+      source: "Source:"
+      sections:
+        counted:
+          title: Counted toward zakat
+          hint:
+            one: 1 account · zakat is paid on these
+            other: "%{count} accounts · zakat is paid on these"
+        deducted:
+          title: Debts subtracted
+          hint:
+            one: 1 debt · these lower your zakatable wealth
+            other: "%{count} debts · these lower your zakatable wealth"
+        exempt:
+          title: Not counted
+          hint:
+            one: 1 account · no zakat is due on these
+            other: "%{count} accounts · no zakat is due on these"
+      groups:
+        receipts:
+          one_year: One-time zakat on repaid debts
+          every_year: Zakat on repaid debts for the years they were owed
+          on_repayment: One year of zakat on repaid loans
+      unpaid_zakat:
+        title: Zakat still to pay
+        label: Unpaid zakat
+        rule: Zakat from an earlier zakat date that you haven't paid yet. Your method counts it as a debt, so it's subtracted until you pay it.
+      treatment_for: Zakat treatment for %{name}
+      zakatable_percent: Zakatable share of the companies' assets
+      annual_due: Instalments due in the next 12 months (%{currency})
+      debtor_can_pay: The debtor can and will pay me back
+      received_amount: Amount received
+      record_receipt: Record repayment
+      receipt_line:
+        one_year: Repayment of doubtful debt from %{name} on %{date} (one year of zakat)
+        every_year:
+          zero: Repayment of doubtful debt from %{name} on %{date} (owed less than a year, so no past zakat)
+          one: Repayment of doubtful debt from %{name} on %{date} (zakat for the 1 year it was owed)
+          other: Repayment of doubtful debt from %{name} on %{date} (zakat for the %{count} years it was owed)
+        on_repayment: Repayment from %{name} on %{date} (one year of zakat)
+      remove: Remove
+      not_counted: No zakat
+      not_subtracted: Not subtracted
+    receipts:
+      saved:
+        one_year: Repayment recorded. One year of zakat is now added for it.
+        every_year: Repayment recorded. Zakat for the years it was owed is now added for it.
+        none: Repayment recorded. Your method zakats repaid money with your other money, so nothing is added for it.
+        on_repayment: Repayment recorded. One year of zakat is now added for it.
+      removed: Repayment removed.
+    year_basis:
+      lunar: Lunar (Hijri) year, 2.5%
+      solar: Solar (Gregorian) year, 2.577%
+    methodologies:
+      general:
+        short: General method
+        description: >-
+          For people who follow no specific school. Uses the resolutions of the International Islamic Fiqh
+          Academy (IIFA) where they exist, the majority (jumhur) view where the schools differ, al-Qaradawi's
+          gold nisab, and the AAOIFI standard for debts.
+      hanafi:
+        short: Hanafi method
+        description: >-
+          Follows the Hanafi school where it differs from the general method. The nisab is 20 mithqal of gold
+          (87.48 g) and is checked only at the start and end of the zakat year, jewelry is counted even when
+          worn, a repaid doubtful debt is zakated with your other money, and zakat you haven't paid from an
+          earlier zakat date is subtracted as a debt. Long-term loans follow contemporary Hanafi fatwas: only
+          the next 12 months of instalments are deducted.
+      shafii:
+        short: Shafi'i method
+        description: >-
+          Follows the Shafi'i school. The nisab is 20 mithqal of gold (85 g) and must last the whole zakat year,
+          jewelry kept for wearing is exempt, and debts you owe are not subtracted: in the Shafi'i school debts don't
+          reduce zakat. Money owed to you by someone who can pay is counted every year; a doubtful debt, once repaid,
+          owes zakat for every year it was owed.
+      hanbali:
+        short: Hanbali method
+        description: >-
+          Follows the Hanbali school. The nisab is 20 mithqal of gold (85 g) and must last the whole zakat year,
+          jewelry kept for wearing is exempt, debts you owe are subtracted, and so is zakat you haven't paid from an
+          earlier zakat date: in the Hanbali school it is a debt owed to Allah. Money owed to you by someone who can
+          pay is counted every year; a doubtful debt, once repaid, owes zakat for every year it was owed. Long-term
+          loans follow the AAOIFI standard: only the next 12 months of instalments are deducted.
+      maliki:
+        short: Maliki method
+        description: >-
+          Follows the Maliki school. The nisab is 20 dinars of gold (85 g) and must last the whole zakat year, and
+          jewelry kept for wearing is exempt. A debt you owe is first set against belongings that could pay it (home,
+          car, personal items, rental property, money you lent); only what they can't cover is subtracted. Zakat you
+          haven't paid from an earlier zakat date is subtracted in full. Money you lent isn't counted each year: once
+          repaid it owes one year of zakat. Long-term loans follow the AAOIFI standard: only the next 12 months of
+          instalments count.
+    answer:
+      next:
+        one: "Your next zakat: %{amount} on %{date}, tomorrow."
+        other: "Your next zakat: %{amount} on %{date}, in %{count} days."
+      outstanding:
+        title: You have %{amount} of zakat left to pay
+        body: This is from the zakat that became due on your last zakat date. Record payments in a category named "Zakat" and they're subtracted here.
+      all_paid:
+        title: Your zakat is paid. Well done.
+        body: Your zakat year is running. Keep your records up to date and the amount below updates on its own.
+      next_date:
+        one: "Your next zakat date: %{date}, tomorrow. Zakat is due then only if you're at or above the nisab."
+        other: "Your next zakat date: %{date}, in %{count} days. Zakat is due then only if you're at or above the nisab."
+      in_hawl:
+        title: Your zakat year is running
+        body:
+          throughout: Your wealth is above the nisab (%{nisab}). Zakat becomes due when a full year passes without dropping below it.
+          start_and_end: Your wealth is above the nisab (%{nisab}). Zakat becomes due on your zakat date if you're still at or above it then. A dip in between doesn't matter unless your wealth falls to zero.
+      below_nisab_hawl_running:
+        title: You're below the nisab, but your zakat year is still running
+        body: >-
+          Your zakatable wealth is below the nisab (%{nisab}) today. Under your method a dip in the middle of the year
+          doesn't restart it: if you're at or above the nisab on %{date}, zakat is due on everything you hold then.
+      below_nisab:
+        title: No zakat is due right now
+        body: Your zakatable wealth is below the nisab (%{nisab}), the minimum amount before zakat applies.
+      no_gold_price:
+        title: We can't check the nisab yet
+        body: The gold price is unavailable right now. Try again later.
+    calculation:
+      title: How we got this number
+      counted: Counted
+      counted_hint:
+        one: from 1 account
+        other: from %{count} accounts
+      deducted: Debts
+      deducted_hint:
+        one: from 1 account
+        other: from %{count} accounts
+      deducted_hint_none: not subtracted by your method
+      deducted_hint_unpaid:
+        zero: unpaid zakat
+        one: 1 account and unpaid zakat
+        other: "%{count} accounts and unpaid zakat"
+      wealth: Zakatable wealth
+      wealth_hint: what zakat is paid on
+      zakat: Zakat
+      zakat_hint: if wealth stays the same
+      nisab_label: Nisab
+      nisab_detail: "%{grams} g of gold at %{price}/g, %{date}"
+      above: Above nisab
+      below: Below nisab
+      no_price: Gold price unavailable
+      receipts:
+        one_year: "Plus %{amount} for repaid doubtful debts (see the Accounts tab)."
+        every_year: "Plus %{amount} for repaid doubtful debts (see the Accounts tab)."
+        on_repayment: "Plus %{amount} for repaid loans (see the Accounts tab)."
+      hawl_title: Your zakat year (hawl)
+      hawl_progress: "%{percent}% of the zakat year has passed"
+      started: Started
+      today: Today
+      due: Zakat due
+      days_left:
+        one: 1 day left
+        other: "%{count} days left"
+      no_hawl: No zakat year is running. It starts on the first day your wealth reaches the nisab.
+      last_reset:
+        throughout: Your zakat year last restarted on %{date}, when your wealth dropped below the nisab.
+        year_end: Your last zakat year ended on %{date} without zakat, because your wealth was below the nisab on your zakat date.
+        fell_to_zero: Your zakat year last restarted on %{date}, when your wealth fell to zero.
+    terms:
+      nisab: "The minimum wealth before zakat is due: the value of %{grams} g of gold, priced every day."
+      hawl:
+        throughout: "A zakat year: %{days} days in which your wealth must stay at or above the nisab. One day below it and the year starts again."
+        start_and_end: "A zakat year: %{days} days. You need the nisab on the first and last day; a dip in between doesn't restart it unless your wealth falls to zero."
+      wealth:
+        general: Money and assets that zakat applies to, minus debts you can subtract. Your home, car and personal items are not included.
+        hanafi: Money and assets that zakat applies to, minus debts you can subtract, including zakat you still owe. Your home, car and personal belongings are not included, but gold and silver jewelry is.
+        shafii: Money and assets that zakat applies to. Debts aren't subtracted in the Shafi'i school. Your home, car and personal items, including jewelry you wear, are not included.
+        hanbali: Money and assets that zakat applies to, minus debts you can subtract, including zakat you still owe. Your home, car and personal items, including jewelry you wear, are not included.
+        maliki: Money and assets that zakat applies to, minus debts your belongings can't cover and zakat you still owe. Your home, car and personal items, including jewelry you wear, are not included, and money you lent counts once it's repaid.
+    history:
+      title: Zakat history
+      subtitle: Every date zakat became due and what you've paid. Payments are transactions in a "Zakat" category.
+      tracked_from: Track payments from
+      no_category: To track what you've paid, create a category named "Zakat" (or "زكاة") and assign your zakat payments to it.
+      empty: Zakat hasn't become due yet. Your first zakat date appears here once a full zakat year above nisab completes.
+      due_date: Zakat date
+      wealth: Wealth that day
+      unpaid_note: after %{amount} unpaid zakat
+      zakat: Zakat due
+      paid: Paid
+      status_header: Status
+      payments_title:
+        one: 1 zakat payment
+        other: "%{count} zakat payments"
+      status:
+        paid: Paid
+        partial: Partly paid
+        unpaid: Unpaid
+        not_tracked: Not tracked
+    chart:
+      title: Wealth against nisab
+      subtitle: Your zakatable wealth each day, against the nisab. A red dot is where your zakat year restarted, a green dot where zakat became due.
+      wealth: Zakatable wealth
+      nisab: Nisab
+      reset: Zakat year restarted
+      due: Zakat due
+      aria: Chart of zakatable wealth against nisab over time
+    monthly:
+      title: Monthly breakdown
+      subtitle: What you'd owe if your zakat date were the end of each month (%{rate} of that day's wealth).
+      month: Month
+      wealth: Zakatable wealth
+      nisab: Nisab
+      estimate: Estimated zakat
+      below: Below nisab
+    rules:
+      title: How we calculated this
+      step_nisab: Nisab is the value of %{grams} g of gold, priced daily from Yahoo Finance (COMEX gold).
+      step_hawl:
+        throughout: A zakat year (hawl) is %{days} days. It starts on the first day your net zakatable wealth reaches nisab, and restarts if it falls below nisab on any day.
+        start_and_end: >-
+          A zakat year (hawl) is %{days} days. It starts on the first day your net zakatable wealth reaches nisab.
+          Only the start and end of the year matter: a dip below nisab in between doesn't restart it unless your
+          wealth falls to zero. If you're below nisab on your zakat date, no zakat is due that year.
+      step_one_date:
+        general: On your zakat date, zakat is due on all zakatable wealth you hold that day, including money gained during the year. Paying on newer money early is allowed.
+        hanafi: On your zakat date, zakat is due on all zakatable wealth you hold that day. Money gained during the year joins the wealth you already had and is zakated with it.
+        shafii: On your zakat date, zakat is due on all zakatable wealth you hold that day. In the Shafi'i school money gained during the year has its own year, so paying it on your zakat date counts as paying it early, which the school allows.
+        hanbali: On your zakat date, zakat is due on all zakatable wealth you hold that day. In the Hanbali school money gained during the year has its own year, so paying it on your zakat date counts as paying it early, which the school allows.
+        maliki: >-
+          On your zakat date, zakat is shown on all zakatable wealth you hold that day. In the Maliki school profit
+          follows the year of the money that earned it, but other money gained during the year (salary, gifts) has its
+          own year, and zakat may be paid only about a month early. For money received during the year you may pay
+          its share when its own year ends.
+      step_debts:
+        general: Debts due now (credit cards, short-term debts) are deducted in full. For long-term loans, only the instalments due in the next 12 months are deducted. Zakat you haven't paid from an earlier zakat date isn't deducted; it stays owed.
+        hanafi: Debts due now (credit cards, short-term debts) are deducted in full. For long-term loans, only the instalments due in the next 12 months are deducted. Zakat you haven't paid from an earlier zakat date is a debt too, and is deducted until you pay it.
+        shafii: Debts are not deducted. In the Shafi'i school what you owe doesn't reduce zakat on what you hold, even when your debts are larger than your assets. Zakat you haven't paid from an earlier zakat date isn't deducted either; it stays owed.
+        hanbali: Debts due now (credit cards, short-term debts) are deducted in full. For long-term loans, only the instalments due in the next 12 months are deducted. In the Hanbali school zakat is a debt owed to Allah, so zakat you haven't paid from an earlier zakat date is deducted too, until you pay it.
+        maliki: >-
+          Debts are first set against belongings that could be sold to pay them: your home, car, personal items,
+          rental property and money you lent to someone who can repay. Only the part they can't cover is deducted.
+          Debts due now count in full; for long-term loans only the instalments due in the next 12 months count. Zakat
+          you haven't paid from an earlier zakat date is deducted in full, until you pay it.
+      step_rate: Zakat is %{rate} of your net zakatable wealth.
+      limits_title: What this does not cover
+      limits:
+        general:
+          - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+          - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
+          - Gold priced in karats. Investment gold accounts are counted at the value you record in Sure.
+          - Each member's zakat is personal. Accounts shared with you count only if they're included in your finances; mark accounts that aren't yours as "Not mine".
+          - Zakat already paid is only recognised when the payment is in a category named "Zakat". Unpaid zakat from earlier years is not deducted as a debt.
+          - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+        hanafi:
+          - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+          - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
+          - Gold and jewelry priced in karats or by weight. They're counted at the value you record in Sure, so record the gold's market value.
+          - Each member's zakat is personal. Jewelry that belongs to your wife or anyone else is their zakat, not yours; mark it "Not mine".
+          - Zakat already paid is only recognised when the payment is in a category named "Zakat". Unpaid zakat is subtracted only from the date payments are tracked; earlier zakat dates are assumed paid.
+          - Many Hanafi scholars measure money against the silver nisab (612.36 g), which is much lower. This method uses the gold nisab.
+          - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+        shafii:
+          - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+          - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
+          - Trade goods. The Shafi'i school checks their nisab only at the end of the year; the app checks your total wealth every day.
+          - Gold and silver. The Shafi'i school doesn't add gold to silver to reach the nisab; the app adds all your zakatable wealth together.
+          - A repaid doubtful debt counts its years from the loan's first record in Sure. If you lent it earlier, record the loan from that date.
+          - Each member's zakat is personal. Jewelry that belongs to your wife or anyone else is their zakat, not yours; mark it "Not mine".
+          - Zakat already paid is only recognised when the payment is in a category named "Zakat".
+          - Some contemporary Shafi'i scholars measure money against the silver nisab (595 g), which is much lower. This method uses the gold nisab.
+          - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+        hanbali:
+          - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+          - Business accounts. Count business inventory and receivables yourself by marking an account as trade goods or money owed to you.
+          - Long-term loans. The Hanbali texts subtract the whole debt; this method deducts only the instalments due in the next 12 months (AAOIFI).
+          - Trade goods. The Hanbali school values them against whichever of gold and silver is better for the poor; the app uses the gold nisab for everything.
+          - A repaid doubtful debt counts its years from the loan's first record in Sure. If you lent it earlier, record the loan from that date.
+          - Each member's zakat is personal. Jewelry that belongs to your wife or anyone else is their zakat, not yours; mark it "Not mine".
+          - Zakat already paid is only recognised when the payment is in a category named "Zakat". Unpaid zakat is subtracted on zakat dates and from today's wealth, from the date payments are tracked; a dip below the nisab it causes during the year doesn't restart the zakat year.
+          - Many contemporary Hanbali scholars (the Saudi Permanent Committee, Ibn Baz) measure money against the silver nisab (595 g) when it is lower, as it is today. This method uses the gold nisab.
+          - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+        maliki:
+          - Livestock, crops and fruit (zakat al-an'am and zakat al-zuru'), and zakat al-fitr.
+          - Business accounts. The Maliki school values a continuous trader's goods every year but has an occasional seller pay on goods once, when sold; the app values goods held for sale every year.
+          - Long-term loans. The Maliki texts count the whole debt; this method counts only the instalments due in the next 12 months (AAOIFI).
+          - Belongings count at the value you record in Sure. Only record things that could be sold to pay a debt; clothes and food you need aren't.
+          - Paying early. The app adds money gained during the year on your zakat date. The Maliki school allows paying only about a month early, and the app still counts earlier payments toward the next zakat date.
+          - Profit follows the year of the money that earned it, even money below the nisab; the app restarts the zakat year whenever your wealth falls below the nisab.
+          - A repaid loan owes one year of zakat in the zakat year it's repaid. If collecting it was delayed to avoid zakat, Ibn al-Qasim has it owe every past year; the app doesn't track that.
+          - Each member's zakat is personal. Jewelry that belongs to your wife or anyone else is their zakat, not yours; mark it "Not mine".
+          - Zakat already paid is only recognised when the payment is in a category named "Zakat". Unpaid zakat is subtracted on zakat dates and from today's wealth, from the date payments are tracked; a dip below the nisab it causes during the year doesn't restart the zakat year.
+          - Wealth before your earliest record in Sure is unknown, so a zakat year may have started earlier than shown.
+      disclaimer: This is an estimate to help you prepare. For your own situation, ask a qualified scholar.
+    treatments:
+      cash:
+        label: Cash and bank balance
+        rule: Counted in full. Paper money takes the ruling of gold and silver.
+      crypto:
+        label: Cryptocurrency
+        rule: Counted in full at market value. There is no binding ruling on crypto yet; this treats it like cash.
+      shares_trading:
+        label: Shares held for trading
+        rule: Counted in full at market value, like trade goods.
+      shares_long_term:
+        label: Shares held long term
+        rule: Only your share of the companies' zakatable assets counts. Enter that percentage; until you do, the full value is counted as a precaution.
+      trade_goods:
+        label: Held for sale (trade goods)
+        rule: Counted in full at market value.
+      gold_investment:
+        label: Gold or silver held as savings
+        rule: Counted in full. Gold and silver kept as savings or investment are zakatable.
+      personal_jewelry:
+        label: Jewelry for personal use
+        rule: Not counted. Permissible jewelry worn for personal use is exempt in the majority view.
+      personal_jewelry_shafii:
+        label: Jewelry for personal use
+        rule: >-
+          Not counted. In the Shafi'i school jewelry kept for wearing is exempt. Jewelry that is hoarded or kept as
+          savings is zakatable: change it to "Gold or silver held as savings".
+      personal_jewelry_hanbali:
+        label: Jewelry for personal use
+        rule: >-
+          Not counted. In the Hanbali school jewelry a woman wears or lends out is exempt. Jewelry kept as savings is
+          zakatable: change it to "Gold or silver held as savings".
+      personal_jewelry_maliki:
+        label: Jewelry for personal use
+        rule: >-
+          Not counted. In the Maliki school jewelry kept for wearing is exempt. Its value is set against your debts
+          first. Jewelry kept as savings is zakatable: change it to "Gold or silver held as savings".
+      personal_jewelry_zakatable:
+        label: Jewelry for personal use
+        rule: >-
+          Counted in full. The Hanafi school makes gold and silver jewelry zakatable even when worn. Zakat is due from
+          the owner: if this jewelry belongs to your wife or anyone else, it's their zakat, so mark it "Not mine".
+      receivable:
+        label: Money owed to me
+        rule: Counted every year if the debtor can and will pay. If not, it isn't counted until repaid, and then one year of zakat is due.
+      receivable_hanafi:
+        label: Money owed to me
+        rule: >-
+          Counted every year if the debtor acknowledges the debt and can pay. If not, it isn't counted, and once
+          repaid it is zakated with your other money on your next zakat date. Untick "can pay" for money owed for
+          personal items you sold, unpaid mahr or wages: Hanafis count those only once received.
+      receivable_shafii:
+        label: Money owed to me
+        rule: >-
+          Counted every year if the debtor can and will pay. If not, it isn't counted until repaid; then zakat is due
+          for every full year it was owed, each year's zakat taken off before the next.
+      receivable_hanbali:
+        label: Money owed to me
+        rule: >-
+          Counted every year if the debtor can and will pay; the Hanbali school lets you pay this each year or for all
+          the years once repaid. If not, it isn't counted until repaid; then zakat is due for every full year it was
+          owed, each year's zakat taken off before the next.
+      receivable_maliki:
+        label: Money owed to me
+        rule: >-
+          Not counted each year. In the Maliki school money you lent owes zakat once, for one year, when it is repaid,
+          however long it was owed. Record repayments below. If the debtor can pay, it is set against your own debts
+          first.
+      retirement_locked:
+        label: Retirement or pension (no access)
+        rule: Not counted while you can't access it. It becomes zakatable once paid out to you.
+      rental_property:
+        label: Rental property
+        rule: The property itself isn't counted. Rent you keep is counted through your cash accounts.
+      personal_use:
+        label: Personal use (home, car, belongings)
+        rule: Not counted. Things kept for personal use are exempt.
+      personal_use_maliki:
+        label: Personal use (home, car, belongings)
+        rule: Not counted. Things kept for personal use are exempt. In the Maliki school their value is set against your debts first, so debts they can cover don't reduce your zakat.
+      rental_property_maliki:
+        label: Rental property
+        rule: The property itself isn't counted; rent you keep is counted through your cash accounts. In the Maliki school its value is set against your debts first.
+      not_mine:
+        label: Not mine
+        rule: Not counted. This account belongs to someone else.
+      debt_current:
+        label: Debt due now
+        rule: Deducted in full from your zakatable wealth.
+      debt_long_term:
+        label: Long-term loan
+        rule: Only the instalments due in the next 12 months are deducted.
+      debt_current_maliki:
+        label: Debt due now
+        rule: Set against your belongings first (home, car, personal items, rental property, money you lent). Only what they can't cover is deducted.
+      debt_long_term_maliki:
+        label: Long-term loan
+        rule: The instalments due in the next 12 months are set against your belongings first. Only what they can't cover is deducted.
+      debt_not_deducted:
+        label: Debt (not deducted)
+        rule: Not deducted. In the Shafi'i school debts don't reduce zakat on what you hold.
+      debt_ignored:
+        label: Don't deduct
+        rule: Not deducted.
+    notes:
+      default_treatment: Default chosen from the account type and name.
+      long_term_percent_missing: Enter the zakatable percentage. Until then the full value is counted.
+      instalments_missing: Enter the instalments due in the next 12 months. Until then nothing is deducted.
+      doubtful_debt: Not counted until repaid. Record repayments below.
+      doubtful_debt_joins_cash: Not counted. Once repaid, the money is in your accounts and is zakated with them, so there's nothing to record here.
+      covered_by_belongings: Your belongings can pay all of this debt, so none of it is subtracted.
+      partly_covered_by_belongings: Your belongings can pay part of this debt, so only the rest is subtracted.
+      no_ruling: No binding scholarly ruling exists for cryptocurrency yet.
+      missing_rate: No exchange rate for this currency, so it isn't counted.
+      negative_balance: This account's balance is negative (overdrawn), so it's treated as money you owe and deducted.
+    warnings:
+      no_gold_price: We couldn't get the gold price, so we can't check nisab yet. Try again later.
+      missing_rate: "We couldn't find an exchange rate for %{value}. Accounts in that currency aren't counted."
+      limited_history: "Your records start on %{value}, and your wealth was already above nisab then. Your zakat year may have started earlier than shown."

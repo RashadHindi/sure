@@ -141,4 +141,16 @@ class Provider::Anthropic::ChatConfigTest < ActiveSupport::TestCase
     assert_not schema.key?(:strict)
     assert_not schema.key?("strict")
   end
+
+  test "leaves provider-hosted tools out of the request" do
+    functions = [
+      { name: "get_zakat", description: "Zakat", params_schema: { type: "object", properties: {}, required: [], additionalProperties: false }, strict: true },
+      { name: "web_search", description: "Search", params_schema: {}, strict: true, hosted: "web_search" }
+    ]
+    config = Provider::Anthropic::ChatConfig.new(prompt: "hi", functions: functions)
+
+    tools = config.build_request(model: "claude-sonnet-4-6")[:tools]
+
+    assert_equal [ "get_zakat" ], tools.map { |t| t[:name] }
+  end
 end

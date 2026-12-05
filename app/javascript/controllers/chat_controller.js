@@ -52,7 +52,8 @@ export default class extends Controller {
   }
 
   submitSampleQuestion(e) {
-    this.inputTarget.value = e.target.dataset.chatQuestionParam;
+    // e.params reads the clicked button, not a child icon the click may land on.
+    this.inputTarget.value = e.params.question;
     this.#updateSubmitState();
 
     setTimeout(() => {

@@ -1,5 +1,6 @@
 <%= turbo_frame_tag chat_frame do %>
-  <div class="flex flex-col h-full md:p-4">
+  <%# data-chat-kind lets the Zakat page tell what the sidebar is showing. %>
+  <div class="flex flex-col h-full md:p-4" data-chat-kind="<%= @chat.kind %>">
     <%= render "chats/chat_nav", chat: @chat %>
 
     <% if show_demo_warning? %>
@@ -9,7 +10,7 @@
     <% end %>
 
     <div class="mt-auto py-8">
-      <%= render "chats/ai_greeting" %>
+      <%= @chat.zakat? ? render("chats/zakat_greeting") : render("chats/ai_greeting") %>
     </div>
 
     <%= render "chats/chat_composer", chat: @chat, message_hint: (insight_dig_in_prompt(@insight) if @insight) %>

@@ -1,0 +1,75 @@
+<% currency = @result.currency %>
+<%# The assistant URLs below must be current, so a cached copy of this page never
+    points the sidebar at a chat that has since been deleted. %>
+<% turbo_exempts_page_from_cache %>
+<%= tag.div class: "@container space-y-6 pb-6 lg:pb-12 max-w-5xl",
+      data: { controller: "zakat-assistant", zakat_assistant_zakat_url_value: new_chat_path(kind: "zakat"),
+              zakat_assistant_general_url_value: chat_view_path(@chat), zakat_assistant_method_value: @result.rules.key } do %>
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+        <%= render DS::Pill.new(label: t("zakat.methodologies.#{@result.rules.key}.short"), tone: :green, size: :md) %>
+      </div>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= form_with model: @profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" do |f| %>
+        <span class="flex items-center gap-2">
+          <%= f.label :methodology, t(".methodology"), class: "text-secondary" %>
+          <%= f.select :methodology, Zakat::Methodology::KEYS.map { |k| [ t("zakat.methodologies.#{k}.short"), k ] }, {},
+                class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+        </span>
+        <span class="flex items-center gap-2">
+          <%= f.label :year_basis, t(".year_basis"), class: "text-secondary" %>
+          <%= f.select :year_basis, Zakat::Methodology::YEARS.keys.map { |k| [ t("zakat.year_basis.#{k}"), k ] }, {},
+                class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+        </span>
+      <% end %>
+      <% if Current.family.assistant_enabled? %>
+        <%# Phones have no assistant sidebar, and their Assistant tab opens general chats. %>
+        <span class="lg:hidden">
+          <%= render DS::Link.new(text: t(".ask_ai"), icon: "sparkles", variant: :outline, href: new_chat_path(kind: "zakat")) %>
+        </span>
+      <% end %>
+    </div>
+  </header>
+
+  <%= render DS::Tabs.new(active_tab: @active_tab, url_param_key: "tab", testid: "zakat-tabs") do |tabs| %>
+    <% tabs.with_nav(classes: "overflow-x-auto") do |nav| %>
+      <% ZakatController::TABS.each do |tab| %>
+        <% nav.with_btn(id: tab, label: t(".tabs.#{tab}"), classes: "whitespace-nowrap") %>
+      <% end %>
+    <% end %>
+
+    <% tabs.with_panel(tab_id: "overview") do %>
+      <div class="space-y-6">
+        <%= render "zakat/answer", result: @result, currency: currency %>
+        <% @result.warnings.each do |key, arg| %>
+          <%= render DS::Alert.new(variant: :warning, message: t("zakat.warnings.#{key}", value: arg.is_a?(Date) ? format_date(arg) : arg)) %>
+        <% end %>
+        <%= render "zakat/overview", result: @result, currency: currency %>
+      </div>
+    <% end %>
+
+    <% tabs.with_panel(tab_id: "accounts") do %>
+      <%= render "zakat/accounts", result: @result, settings: @settings %>
+    <% end %>
+
+    <% tabs.with_panel(tab_id: "calculation") do %>
+      <%= render "zakat/calculation", result: @result, currency: currency %>
+    <% end %>
+
+    <% tabs.with_panel(tab_id: "history") do %>
+      <div class="space-y-6">
+        <%= render "zakat/chart", result: @result %>
+        <%= render "zakat/history", result: @result, profile: @profile, currency: currency %>
+        <%= render "zakat/monthly", result: @result, currency: currency %>
+      </div>
+    <% end %>
+
+    <% tabs.with_panel(tab_id: "rules") do %>
+      <%= render "zakat/rules", result: @result %>
+    <% end %>
+  <% end %>
+<% end %>

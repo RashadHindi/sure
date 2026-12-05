@@ -117,6 +117,94 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Hello", chat.messages.find_by!(type: "UserMessage").content
   end
 
+  test "a new zakat chat offers zakat questions and sends its first message as a zakat chat" do
+    get new_chat_url(kind: "zakat")
+
+    assert_response :success
+    assert_select "[data-chat-kind=zakat]"
+    assert_select "turbo-frame#title_chat h3", text: /Zakat assistant/
+    assert_select "[data-testid=zakat-greeting] button[data-action='chat#submitSampleQuestion']", count: 6
+    assert_select "[data-testid=zakat-greeting] button[data-chat-question-param=?]", "Explain step by step how my zakat was calculated."
+    assert_select "[data-testid=zakat-greeting][data-zakat-greeting-method=general]", text: /I answer by your method: General method/
+    assert_select "form[action=?] input[type=hidden][name='chat[kind]'][value=zakat]", chats_path
+    assert_select "textarea[placeholder=?]", "Ask a zakat question ..."
+  end
+
+  test "the zakat greeting names the method the user picked" do
+    @user.create_zakat_profile!(methodology: "hanafi")
+
+    get new_chat_url(kind: "zakat")
+
+    assert_select "[data-testid=zakat-greeting][data-zakat-greeting-method=hanafi] strong", text: "Hanafi method"
+  end
+
+  test "a new chat ignores unknown kinds" do
+    get new_chat_url(kind: "admin")
+
+    assert_select "[data-chat-kind=general]"
+    assert_select "[data-testid=zakat-greeting]", count: 0
+    assert_select "input[name='chat[kind]']", count: 0
+  end
+
+  test "a zakat chat lists and starts zakat chats" do
+    chat = @user.chats.create!(title: "My zakat", kind: "zakat")
+
+    get chat_url(chat)
+
+    assert_select "[data-chat-kind=zakat]"
+    assert_select "a#chat-nav-back[href=?]", chats_path(kind: "zakat", previous_chat_id: chat.id)
+    assert_select "a[href=?]", new_chat_path(kind: "zakat")
+    assert_select "a[href=?]", new_chat_path, count: 0
+  end
+
+  test "zakat chats stay out of the general assistant's last chat and list" do
+    general = chats(:one)
+    @user.update!(last_viewed_chat: general)
+    zakat = @user.chats.create!(title: "My zakat", kind: "zakat")
+
+    get chat_url(zakat)
+    assert_equal general, @user.reload.last_viewed_chat
+
+    get chats_url
+    assert_select "[data-chat-kind=general] a[href=?]", chat_path(general)
+    assert_select "a[href=?]", chat_path(zakat), count: 0
+
+    get chats_url(kind: "zakat")
+    assert_select "[data-chat-kind=zakat] h1", text: "Zakat chats"
+    assert_select "a[href=?]", chat_path(zakat)
+    assert_select "a[href=?]", chat_path(general), count: 0
+    assert_select "a#new-chat[href=?]", new_chat_path(kind: "zakat")
+  end
+
+  test "an empty zakat list offers zakat questions" do
+    get chats_url(kind: "zakat")
+
+    assert_select "[data-chat-kind=zakat] [data-testid=zakat-greeting]"
+    assert_select "form input[type=hidden][name='chat[kind]'][value=zakat]"
+  end
+
+  test "deleting a zakat chat returns to the zakat list and keeps the general last chat" do
+    @user.update!(last_viewed_chat: chats(:one))
+    zakat = @user.chats.create!(title: "My zakat", kind: "zakat")
+
+    delete chat_url(zakat)
+
+    assert_redirected_to chats_url(kind: "zakat")
+    assert_equal chats(:one), @user.reload.last_viewed_chat
+  end
+
+  test "creates a zakat chat and ignores unknown kinds" do
+    Usage.stubs(:capture)
+    @user.update!(last_viewed_chat: chats(:one))
+
+    post chats_url, params: { chat: { content: "How much zakat do I owe?", ai_model: "gpt-4.1", kind: "zakat" } }
+    assert Chat.order(created_at: :desc).first.zakat?
+    assert_equal chats(:one), @user.reload.last_viewed_chat
+
+    post chats_url, params: { chat: { content: "Hello", ai_model: "gpt-4.1", kind: "admin" } }
+    assert Chat.order(created_at: :desc).first.general?
+  end
+
   test "redirects to chats index instead of creating a chat if AI is disabled" do
     @user.update!(ai_enabled: false)
 

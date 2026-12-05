@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -426,11 +426,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.datetime "created_at", null: false
     t.jsonb "error"
     t.string "instructions"
+    t.string "kind", default: "general", null: false
     t.string "latest_assistant_response_id"
     t.string "title", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
     t.index ["user_id"], name: "index_chats_on_user_id"
+    t.check_constraint "kind::text = ANY (ARRAY['general'::character varying::text, 'zakat'::character varying::text])", name: "chk_chats_kind"
   end
 
   create_table "coinbase_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1165,6 +1167,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.check_constraint "state::text = ANY (ARRAY['active'::character varying::text, 'paused'::character varying::text, 'completed'::character varying::text, 'archived'::character varying::text])", name: "chk_savings_goals_state_enum"
     t.check_constraint "target_amount > 0::numeric", name: "chk_savings_goals_target_amount_positive"
     t.check_constraint "target_mode::text = ANY (ARRAY['fixed'::character varying::text, 'months_of_expenses'::character varying::text])", name: "chk_goals_target_mode_enum"
+  end
+
+  create_table "gold_prices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.date "date", null: false
+    t.decimal "price_per_gram_usd", precision: 19, scale: 6, null: false
+    t.string "source", default: "yahoo_finance", null: false
+    t.datetime "updated_at", null: false
+    t.index ["date"], name: "index_gold_prices_on_date", unique: true
   end
 
   create_table "holding_lot_disposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3172,6 +3183,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_account_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.decimal "annual_due_amount", precision: 19, scale: 4
+    t.datetime "created_at", null: false
+    t.boolean "debtor_can_pay", default: true, null: false
+    t.string "treatment", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "user_id", null: false
+    t.decimal "zakatable_percent", precision: 5, scale: 2
+    t.index ["account_id"], name: "index_zakat_account_settings_on_account_id"
+    t.index ["user_id", "account_id"], name: "index_zakat_account_settings_on_user_id_and_account_id", unique: true
+    t.index ["user_id"], name: "index_zakat_account_settings_on_user_id"
+    t.check_constraint "zakatable_percent IS NULL OR zakatable_percent >= 0::numeric AND zakatable_percent <= 100::numeric", name: "chk_zakat_account_settings_percent"
+  end
+
+  create_table "zakat_debt_receipts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "account_id", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.datetime "created_at", null: false
+    t.string "currency", null: false
+    t.date "received_on", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "user_id", null: false
+    t.index ["account_id"], name: "index_zakat_debt_receipts_on_account_id"
+    t.index ["user_id"], name: "index_zakat_debt_receipts_on_user_id"
+  end
+
+  create_table "zakat_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "methodology", default: "general", null: false
+    t.date "payments_tracked_from"
+    t.datetime "updated_at", null: false
+    t.uuid "user_id", null: false
+    t.string "year_basis", default: "lunar", null: false
+    t.index ["user_id"], name: "index_zakat_profiles_on_user_id", unique: true
+    t.check_constraint "year_basis::text = ANY (ARRAY['lunar'::character varying::text, 'solar'::character varying::text])", name: "chk_zakat_profiles_year_basis"
+  end
+
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
@@ -3385,4 +3434,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_120000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_account_settings", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_account_settings", "users", on_delete: :cascade
+  add_foreign_key "zakat_debt_receipts", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_debt_receipts", "users", on_delete: :cascade
+  add_foreign_key "zakat_profiles", "users", on_delete: :cascade
 end

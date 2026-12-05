@@ -1,0 +1,98 @@
+<%# Sections hide themselves once the search or chip leaves none of their cards visible. %>
+<% hide_when_empty = "[&:not(:has([data-providers-filter-target=card]:not(.hidden)))]:hidden" %>
+<div id="zakat-accounts" class="space-y-4" data-controller="providers-filter">
+  <%= render DS::Card.new do %>
+    <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+
+    <div class="flex flex-wrap items-center gap-2.5 mt-4">
+      <%= render DS::SearchInput.new(
+        class: "flex-1 min-w-48",
+        placeholder: t(".search"),
+        aria_label: t(".search"),
+        data: { providers_filter_target: "input", action: "input->providers-filter#filter" }
+      ) %>
+      <%= render DS::SegmentedControl.new(aria_label: t(".filter")) do |sc| %>
+        <% %w[all counted deducted exempt].each do |kind| %>
+          <% sc.with_segment(t(".chips.#{kind}"), active: kind == "all",
+               data: { providers_filter_target: "chip", kind: kind, action: "click->providers-filter#selectChip" }) %>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% groups = [
+       { key: :counted, lines: result.counted_lines, icon: "plus-circle", color: "success", sign: "+", total: result.zakatable_assets,
+         surface: "bg-success/5 border-success/20", total_class: "text-success" },
+       { key: :deducted, lines: result.deducted_lines, icon: "minus-circle", color: "destructive", sign: "−", total: result.deductions,
+         surface: "bg-destructive/5 border-destructive/20", total_class: "text-destructive" },
+       { key: :exempt, lines: result.exempt_lines, icon: "circle-off", color: "default", sign: nil, total: nil,
+         surface: "bg-surface-inset border-primary", total_class: nil }
+     ] %>
+  <% unpaid_zakat = result.unpaid_zakat.positive? %>
+  <% groups.each do |group| %>
+    <% extra = group[:key] == :deducted && unpaid_zakat ? 1 : 0 %>
+    <% next if group[:lines].empty? && extra.zero? %>
+    <section class="rounded-xl border p-4 <%= group[:surface] %> <%= hide_when_empty %>" aria-labelledby="zakat-group-<%= group[:key] %>">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div class="flex items-start gap-2">
+          <%= icon group[:icon], size: "md", color: group[:color] %>
+          <div>
+            <h3 id="zakat-group-<%= group[:key] %>" class="text-sm font-semibold text-primary"><%= t(".sections.#{group[:key]}.title") %></h3>
+            <p class="text-xs text-secondary"><%= t(".sections.#{group[:key]}.hint", count: group[:lines].size + extra) %></p>
+          </div>
+        </div>
+        <% if group[:total] %>
+          <p class="text-lg font-semibold shrink-0 privacy-sensitive <%= group[:total_class] %>"><%= group[:sign] %><%= zakat_money(group[:total].abs, result.currency) %></p>
+        <% end %>
+      </div>
+      <ul class="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+        <% group[:lines].each do |line| %>
+          <%= render "zakat/account_row", line: line, setting: settings[line.account.id], result: result, kind: group[:key] %>
+        <% end %>
+        <% if extra.positive? %>
+          <%= tag.li id: "zakat-unpaid-zakat", class: "bg-container rounded-xl shadow-border-xs p-4 flex flex-col gap-3",
+                     data: { providers_filter_target: "card", provider_name: t(".unpaid_zakat.title").downcase,
+                             provider_region: t(".unpaid_zakat.label").downcase, provider_kind: "deducted" } do %>
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 space-y-1.5">
+                <p class="text-sm font-semibold text-primary"><%= t(".unpaid_zakat.title") %></p>
+                <%= render DS::Pill.new(label: t(".unpaid_zakat.label"), tone: :neutral, marker: false) %>
+              </div>
+              <p class="text-base font-semibold privacy-sensitive text-destructive shrink-0">−<%= zakat_money(result.unpaid_zakat, result.currency) %></p>
+            </div>
+            <p class="text-xs text-secondary"><%= t(".unpaid_zakat.rule") %></p>
+            <p class="text-xs text-subdued"><%= t(".source") %> <%= zakat_source_link(result.rules.unpaid_zakat_source) %></p>
+          <% end %>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <% if result.receipts.any? %>
+    <section class="rounded-xl border p-4 bg-success/5 border-success/20 <%= hide_when_empty %>" aria-labelledby="zakat-group-receipts">
+      <div class="flex items-start gap-2 mb-3">
+        <%= icon "hand-coins", size: "md", color: "success" %>
+        <h3 id="zakat-group-receipts" class="text-sm font-semibold text-primary"><%= t(".groups.receipts.#{result.rules.receipt_key}") %></h3>
+      </div>
+      <ul class="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+        <% result.receipts.each do |receipt_line| %>
+          <% account = receipt_line.receipt.account %>
+          <%= tag.li class: "bg-container rounded-xl shadow-border-xs p-4 flex items-start justify-between gap-3 text-sm",
+                     data: { providers_filter_target: "card", provider_name: account.name.downcase, provider_kind: "counted" } do %>
+            <div class="space-y-1">
+              <p class="text-primary"><%= t(".receipt_line.#{result.rules.receipt_key}", name: account.name, date: format_date(receipt_line.receipt.received_on), count: receipt_line.years) %></p>
+              <p class="text-xs text-subdued"><%= zakat_source_link(result.rules.treatment_source("receivable")) %></p>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <span class="font-semibold text-primary privacy-sensitive">+<%= zakat_money(receipt_line.zakat, result.currency) %></span>
+              <%= render DS::Button.new(text: t(".remove"), variant: :ghost, size: :sm, href: receipt_zakat_path(id: receipt_line.receipt.id, tab: "accounts"), method: :delete) %>
+            </div>
+          <% end %>
+        <% end %>
+      </ul>
+    </section>
+  <% end %>
+
+  <p class="hidden text-sm text-secondary text-center py-6" data-providers-filter-target="empty"><%= t(".no_match") %></p>
+</div>

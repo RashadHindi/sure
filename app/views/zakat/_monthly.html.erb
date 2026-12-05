@@ -1,0 +1,35 @@
+<%= render DS::Card.new do %>
+  <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+  <p class="text-xs text-secondary mt-1"><%= t(".subtitle", rate: number_to_percentage(result.rules.rate * 100, precision: 3, strip_insignificant_zeros: true)) %></p>
+  <% max = [ result.monthly.map(&:estimate).max.to_d, 1 ].max %>
+  <div class="mt-4 overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-secondary">
+          <th class="py-2 font-medium"><%= t(".month") %></th>
+          <th class="py-2 font-medium text-right"><%= t(".wealth") %></th>
+          <th class="py-2 font-medium text-right"><%= t(".nisab") %></th>
+          <th class="py-2 font-medium text-right"><%= t(".estimate") %></th>
+          <th class="py-2 w-1/4"></th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-primary">
+        <% result.monthly.each do |month| %>
+          <tr>
+            <td class="py-2 text-primary"><%= l(month.month_end, format: "%b %Y") %></td>
+            <td class="py-2 text-right text-primary privacy-sensitive"><%= zakat_money(month.wealth, result.currency) %></td>
+            <td class="py-2 text-right text-secondary"><%= month.nisab ? zakat_money(month.nisab, result.currency) : "—" %></td>
+            <td class="py-2 text-right font-medium privacy-sensitive <%= month.above_nisab ? "text-primary" : "text-subdued" %>">
+              <%= month.above_nisab ? zakat_money(month.estimate, result.currency) : t(".below") %>
+            </td>
+            <td class="py-2 pl-3">
+              <div class="h-2 rounded-full bg-surface-inset">
+                <div class="h-2 rounded-full bg-success" style="width: <%= ((month.estimate / max) * 100).round %>%"></div>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

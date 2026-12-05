@@ -5,5 +5,6 @@ en:
       chat_not_found: This chat is no longer available.
     chat_form:
       placeholder: "Ask anything ..."
+      zakat_placeholder: "Ask a zakat question ..."
       disclaimer: "AI responses are informational only. Not financial advice!"
       coming_soon: Coming soon

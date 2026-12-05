@@ -1,0 +1,26 @@
+<%# locals: (result:, currency:) %>
+<% last_due = result.last_due %>
+<%= render DS::Card.new(id: "zakat-totals") do %>
+  <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+  <div class="mt-4 grid grid-cols-2 @3xl:grid-cols-3 gap-2 text-center">
+    <%= render "zakat/equation_box", label: t(".wealth"), value: zakat_money(result.wealth, currency), tooltip: zakat_term(:wealth, result.rules), strong: true,
+          hint: result.nisab ? (result.above_nisab? ? t("zakat.calculation.above") : t("zakat.calculation.below")) : t("zakat.calculation.no_price") %>
+    <%= render "zakat/equation_box", label: t(".nisab"), value: result.nisab ? zakat_money(result.nisab, currency) : "—", tooltip: zakat_term(:nisab, result.rules),
+          hint: t(".nisab_hint", grams: result.rules.nisab_grams_label) %>
+    <%= render "zakat/equation_box", label: t(".last_due"), value: last_due ? zakat_money(last_due.zakat, currency) : "—",
+          hint: last_due ? format_date(last_due.date) : t(".none_yet") %>
+    <%= render "zakat/equation_box", label: t(".paid"), value: last_due ? zakat_money(last_due.paid, currency) : "—",
+          hint: last_due ? t("zakat.history.status.#{last_due.payment_status}") : t(".none_yet") %>
+    <%= render "zakat/equation_box", label: t(".outstanding"), value: zakat_money(result.outstanding, currency), strong: result.outstanding.positive?,
+          hint: t(".outstanding_hint") %>
+    <% next_known = result.hawl_due_on && result.above_nisab? %>
+    <%= render "zakat/equation_box", label: t(".next"), value: next_known ? zakat_money(result.next_zakat, currency) : "—", strong: true,
+          hint: if next_known
+                  t(".next_hint", date: format_date(result.hawl_due_on), count: [ (result.hawl_due_on - result.as_of).to_i, 0 ].max)
+                elsif result.hawl_due_on
+                  t(".next_if_above", date: format_date(result.hawl_due_on))
+                else
+                  t(".no_hawl")
+                end %>
+  </div>
+<% end %>

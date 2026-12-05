@@ -850,6 +850,28 @@ class Provider::OpenaiTest < ActiveSupport::TestCase
     end
   end
 
+  test "sends provider-hosted web search only to models that support it" do
+    functions = [
+      { name: "get_zakat", description: "Zakat", params_schema: { type: "object", properties: {}, required: [], additionalProperties: false }, strict: true },
+      { name: "web_search", description: "Search", params_schema: {}, strict: true, hosted: "web_search" }
+    ]
+    sent_tools = {}
+    fake_responses = mock
+    fake_client = mock
+    fake_client.stubs(:responses).returns(fake_responses)
+    @subject.stubs(:client).returns(fake_client)
+    fake_responses.stubs(:create).with do |parameters:|
+      sent_tools[parameters[:model]] = parameters[:tools]
+      true
+    end.returns({ "id" => "resp_1", "model" => "gpt-4.1", "output" => [] })
+
+    @subject.chat_response("Zakat on crops?", model: "gpt-4.1", functions: functions)
+    @subject.chat_response("Zakat on crops?", model: "gpt-4.1-nano", functions: functions)
+
+    assert_includes sent_tools["gpt-4.1"], { type: "web_search" }
+    assert_equal [ "function" ], sent_tools["gpt-4.1-nano"].map { |t| t[:type] }
+  end
+
   test "streaming surfaces a useful error when the stream ends with response.failed and no completion" do
     fake_responses = mock
     fake_client = mock
