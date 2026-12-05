@@ -17,6 +17,21 @@ en:
       evaluate_portfolio: "Evaluate investment portfolio"
       spending_insights: "Show spending insights"
       unusual_patterns: "Find unusual patterns"
+    zakat_greeting:
+      greeting: "Assalamu alaikum, %{name}! I'm the zakat assistant. I only answer questions about zakat."
+      points:
+        rules: "I answer from this app's rule book and name the source of each rule."
+        numbers: "I explain your own zakat step by step, using your real figures."
+        compare: "Where scholars differ, or the app has no rule, I compare the views."
+      questions_intro: "Try one of these, or type your own question below:"
+      starters:
+        explain: "Explain step by step how my zakat was calculated."
+        home_and_car: "Why isn't my home or car counted?"
+        jewelry_views: "How do the schools differ on jewelry, and which view does this app use?"
+        debts_views: "Compare how the four schools treat debts I owe with this app's rule."
+        not_covered: "How is zakat on farm crops calculated?"
+        arabic: "اشرح لي حساب زكاتي خطوة بخطوة"
+      disclaimer: "I can make mistakes and don't give fatwas. For personal cases, ask a qualified scholar."
     chat_title:
       zakat: Zakat
     chat:
@@ -25,6 +40,7 @@ en:
     chat_nav:
       all_chats: "All chats"
       start_new_chat: "Start new chat"
+      new_zakat_chat: "New zakat chat"
       edit_chat_title: "Edit chat title"
       delete_chat: "Delete chat"
     error:
@@ -36,6 +52,7 @@ en:
       new_chat: "New chat"
     new:
       default_title: "New chat %{timestamp}"
+      zakat_title: "Zakat assistant"
     update:
       success: "Chat updated"
     ai_consent:

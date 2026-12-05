@@ -1,8 +1,12 @@
 # Zakat assistant (AI)
 
-The **Ask AI** tab on the Zakat page starts a *zakat chat*: the app's existing AI
-assistant, limited to zakat. It opens in the assistant sidebar (or the chat page on
-phones), keeps its history like any chat, and shows a green **Zakat** label.
+On the Zakat page the assistant sidebar switches to the *zakat assistant*: the app's
+existing AI assistant, limited to zakat. Its greeting lists suggested zakat questions, and
+the sidebar's own message box is the only place to type; the first message starts a
+*zakat chat*, which keeps its history like any chat and shows a green **Zakat** label. If
+the user's last chat was a zakat chat, the sidebar reopens it instead. Leaving the page
+before asking anything puts the general assistant back. The **Ask AI** button in the page
+header opens the sidebar (on phones, which have no sidebar, the zakat chat page).
 
 The AI never calculates. Every figure comes from `Zakat::Calculator`, the same
 calculation the page shows; the assistant only reads it and explains it.
@@ -59,7 +63,7 @@ book, a rule names an unknown source, or the stated rate or nisab drifts from th
 | Instructions and tools for a zakat chat | `app/models/zakat/assistant_prompt.rb`, used by `Assistant::Configurable.config_for` |
 | Rule book and its tool | `app/models/zakat/rule_book.rb`, `Assistant::Function::GetZakatRules` |
 | Web search | `Assistant::Function::WebSearch`, a provider-hosted tool (`hosted: "web_search"`) |
-| Ask AI tab | `app/views/zakat/_ask_ai.html.erb` |
+| Zakat mode of the sidebar | `zakat_assistant_controller.js` on the Zakat page, `chats/new?kind=zakat`, `chats/_zakat_greeting.html.erb` |
 
 - A zakat chat gets **only** `get_zakat`, `get_zakat_rules` and web search. It can't read
   transactions or change anything.
@@ -74,7 +78,7 @@ book, a rule names an unknown source, or the stated rate or nisab drifts from th
 ## Setup and consent
 
 - Needs an AI provider (`OPENAI_ACCESS_TOKEN`, or Anthropic) and the user's AI switch, like
-  any chat. Without them the tab says so and the rest of the Zakat page works as before.
+  any chat. Without them the sidebar asks for them and the rest of the Zakat page works as before.
 - What is sent: the chat messages, the user's zakat result and the rule book. With web
   search, OpenAI also runs searches based on the question.
 

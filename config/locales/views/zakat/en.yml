@@ -13,28 +13,7 @@ en:
         calculation: Calculation
         history: History
         rules: Rules
-        ask_ai: Ask AI
-    ask_ai:
-      title: Ask the zakat assistant
-      subtitle: An AI assistant that only answers zakat questions. It explains your result from the same rules this page uses.
-      points:
-        rules: Answers from this app's rule book and names the source of every rule.
-        numbers: Explains your own zakat step by step, with your real figures.
-        compare: Compares our rule with other schools and published fatwas when they differ or we have no rule.
-      try: Try a question
-      starters:
-        explain: Explain step by step how my zakat was calculated.
-        home_and_car: Why isn't my home or car counted?
-        jewelry_views: How do the schools differ on jewelry, and which view does this app use?
-        debts_views: Compare how the four schools treat debts I owe with this app's rule.
-        not_covered: How is zakat on farm crops calculated?
-        arabic: اشرح لي حساب زكاتي خطوة بخطوة
-      own_question: Ask your own zakat question
-      ask: Ask
-      disclaimer: The assistant can make mistakes and does not give fatwas. Your figures always come from the calculation on this page; for personal cases, ask a qualified scholar.
-      unavailable: The AI assistant isn't set up on this server. Add an OpenAI or Anthropic key to turn it on; the rest of the Zakat page works without it.
-      consent: Turn on AI in the assistant panel to ask questions.
-      open_assistant: Open the assistant
+      ask_ai: Ask AI
     overview:
       title: Your zakat at a glance
       wealth: Zakatable wealth

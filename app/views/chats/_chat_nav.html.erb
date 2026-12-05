@@ -20,6 +20,9 @@
 
   <%= render DS::Menu.new(icon_vertical: true) do |menu| %>
     <% menu.with_item(variant: "link", text: t(".start_new_chat"), href: new_chat_path, icon: "plus") %>
+    <% if chat.zakat? %>
+      <% menu.with_item(variant: "link", text: t(".new_zakat_chat"), href: new_chat_path(kind: "zakat"), icon: "moon-star") %>
+    <% end %>
 
     <% unless chat.new_record? %>
       <% menu.with_item(

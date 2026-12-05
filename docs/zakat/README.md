@@ -4,7 +4,7 @@ Sure calculates each user's expected zakat from the records already in the app,
 explains every amount with the rule and source behind it, and keeps the result
 current as records change.
 
-- Page: **Zakat** in the sidebar (`/zakat`), in six tabs: **Overview** (the answer and the totals), **Accounts** (searchable, filtered by counted / debts / not counted), **Calculation**, **History** (chart, zakat dates and payments, monthly breakdown), **Rules** and **Ask AI** (a zakat-only AI assistant, see [ai-assistant.md](ai-assistant.md)). `?tab=` opens a tab directly, and saving a change returns to the same tab.
+- Page: **Zakat** in the sidebar (`/zakat`), in five tabs: **Overview** (the answer and the totals), **Accounts** (searchable, filtered by counted / debts / not counted), **Calculation**, **History** (chart, zakat dates and payments, monthly breakdown) and **Rules**. On this page the assistant sidebar becomes a zakat-only AI assistant (**Ask AI** in the header, see [ai-assistant.md](ai-assistant.md)). `?tab=` opens a tab directly, and saving a change returns to the same tab.
 - Assistant: ask the chat "How much zakat do I owe, and why?" (`get_zakat` tool).
 - Detailed research notes with every citation: [research-notes.md](research-notes.md).
 - A demo user with round numbers and every expected figure: [demo-user.md](demo-user.md) (`bin/rails zakat:demo`).

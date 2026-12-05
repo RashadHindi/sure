@@ -13,8 +13,10 @@
 
     <%# In the future, this will be a dropdown with different AI models %>
     <%= f.hidden_field :ai_model, value: default_ai_model %>
+    <%# A new zakat chat (the Zakat page's assistant) starts as a zakat chat; follow-ups keep their chat's kind. %>
+    <%= f.hidden_field :kind, value: chat.kind if chat&.new_record? && chat.zakat? %>
 
-    <%= f.text_area :content, placeholder: t(".placeholder"), value: message_hint, autofocus: message_hint.present?,
+    <%= f.text_area :content, placeholder: t(chat&.zakat? ? ".zakat_placeholder" : ".placeholder"), value: message_hint, autofocus: message_hint.present?,
                   class: "w-full border-0 focus:ring-0 text-sm resize-none px-1 bg-transparent",
                   data: { chat_target: "input", action: "input->chat#autoResize focus->chat-reservation#hold input->chat-reservation#hold keydown->chat#handleInputKeyDown" },
                   rows: 1 %>

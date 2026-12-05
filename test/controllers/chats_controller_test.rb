@@ -117,6 +117,35 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Hello", chat.messages.find_by!(type: "UserMessage").content
   end
 
+  test "a new zakat chat offers zakat questions and sends its first message as a zakat chat" do
+    get new_chat_url(kind: "zakat")
+
+    assert_response :success
+    assert_select "[data-chat-kind=zakat][data-chat-new]"
+    assert_select "turbo-frame#title_chat h3", text: /Zakat assistant/
+    assert_select "[data-testid=zakat-greeting] button[data-action='chat#submitSampleQuestion']", count: 6
+    assert_select "[data-testid=zakat-greeting] button[data-chat-question-param=?]", "Explain step by step how my zakat was calculated."
+    assert_select "form[action=?] input[type=hidden][name='chat[kind]'][value=zakat]", chats_path
+    assert_select "textarea[placeholder=?]", "Ask a zakat question ..."
+  end
+
+  test "a new chat ignores unknown kinds" do
+    get new_chat_url(kind: "admin")
+
+    assert_select "[data-chat-kind=general][data-chat-new]"
+    assert_select "[data-testid=zakat-greeting]", count: 0
+    assert_select "input[name='chat[kind]']", count: 0
+  end
+
+  test "a zakat chat offers a new zakat chat" do
+    chat = @user.chats.create!(title: "My zakat", kind: "zakat")
+
+    get chat_url(chat)
+
+    assert_select "[data-chat-kind=zakat]:not([data-chat-new])"
+    assert_select "a[href=?]", new_chat_path(kind: "zakat")
+  end
+
   test "creates a zakat chat and ignores unknown kinds" do
     Usage.stubs(:capture)
 

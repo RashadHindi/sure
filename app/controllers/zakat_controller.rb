@@ -1,5 +1,5 @@
 class ZakatController < ApplicationController
-  TABS = %w[overview accounts calculation history rules ask_ai].freeze
+  TABS = %w[overview accounts calculation history rules].freeze
 
   def show
     @active_tab = params[:tab].presence_in(TABS) || TABS.first

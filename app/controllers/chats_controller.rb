@@ -16,8 +16,10 @@ class ChatsController < ApplicationController
   end
 
   def new
+    kind = params[:kind].presence_in(Chat.kinds.keys) || "general"
     @chat = Current.user.chats.new(
-      title: t(".default_title", timestamp: Time.current.strftime("%Y-%m-%d %H:%M"))
+      kind: kind,
+      title: kind == "zakat" ? t(".zakat_title") : t(".default_title", timestamp: Time.current.strftime("%Y-%m-%d %H:%M"))
     )
     # "Dig in with AI" prefills the message so the user can edit it before sending.
     # Same account check as InsightsController, so a hidden insight stays hidden.

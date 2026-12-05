@@ -21,23 +21,31 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[type=search][aria-label='Search accounts']"
   end
 
-  test "the Ask AI tab starts zakat chats" do
-    User.any_instance.stubs(:ai_available?).returns(true)
-    @user.update!(ai_enabled: true)
+  test "puts the assistant sidebar in zakat mode instead of having its own AI tab" do
+    get zakat_path
 
-    get zakat_path(tab: "ask_ai")
-
-    assert_select "#zakat-ask-ai form[action='#{chats_path}'] input[name='chat[kind]'][value=zakat]"
-    assert_select "#zakat-ask-ai textarea[name='chat[content]']"
+    assert_select "[data-testid=zakat-tabs] [role=tab]", text: "Ask AI", count: 0
+    assert_select "[data-controller='zakat-assistant'][data-zakat-assistant-zakat-url-value=?]", new_chat_path(kind: "zakat")
+    assert_select "[data-zakat-assistant-general-url-value=?]", new_chat_path
+    assert_select "button[data-action='app-layout#openRightSidebar']", text: /Ask AI/
+    assert_select "textarea", count: 0
   end
 
-  test "the Ask AI tab explains when AI isn't set up" do
-    User.any_instance.stubs(:ai_available?).returns(false)
+  test "reopens the user's last zakat chat in the assistant" do
+    chat = @user.chats.create!(title: "My zakat", kind: "zakat")
+    @user.update!(last_viewed_chat: chat)
 
-    get zakat_path(tab: "ask_ai")
+    get zakat_path
 
-    assert_select "#zakat-ask-ai", text: /isn't set up/
-    assert_select "#zakat-ask-ai form", count: 0
+    assert_select "[data-zakat-assistant-zakat-url-value=?]", chat_path(chat)
+  end
+
+  test "has no Ask AI button when the family's assistant is off" do
+    Family.any_instance.stubs(:assistant_enabled?).returns(false)
+
+    get zakat_path
+
+    assert_select "[data-action='app-layout#openRightSidebar']", count: 0
   end
 
   test "opens the tab named in the URL" do
