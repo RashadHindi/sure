@@ -1,8 +1,8 @@
-<%# locals: (label:, value:, hint:, term: nil, strong: false) %>
+<%# locals: (label:, value:, hint:, tooltip: nil, strong: false) %>
 <div class="flex-1 min-w-32 self-stretch rounded-lg p-3 <%= strong ? "bg-surface-inset" : "border border-primary" %>">
   <p class="text-xs text-secondary flex items-center justify-center gap-1">
     <%= label %>
-    <% if term %><%= render DS::Tooltip.new(text: t("zakat.terms.#{term}"), as: :span) %><% end %>
+    <% if tooltip %><%= render DS::Tooltip.new(text: tooltip, as: :span) %><% end %>
   </p>
   <p class="mt-1 <%= strong ? "text-lg font-semibold" : "text-base font-medium" %> text-primary privacy-sensitive"><%= value %></p>
   <p class="mt-1 text-xs text-subdued"><%= hint %></p>

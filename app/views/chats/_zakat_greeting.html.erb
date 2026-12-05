@@ -1,10 +1,14 @@
 <%# The opening of a zakat chat: what the zakat assistant does and questions to start with. %>
 <% starters = %w[explain home_and_car jewelry_views debts_views not_covered arabic] %>
-<div class="flex items-start w-full gap-3 p-2" data-testid="zakat-greeting">
+<% method = (Current.user.zakat_profile || ZakatProfile.new).methodology %>
+<%# The method is read by the zakat-assistant controller, which reloads this greeting when the user switches method. %>
+<div class="flex items-start w-full gap-3 p-2" data-testid="zakat-greeting" data-zakat-greeting-method="<%= method %>">
   <%= render "chats/ai_avatar" %>
 
   <div class="max-w-[85%] text-sm space-y-4 text-primary">
     <p><%= t(".greeting", name: Current.user&.first_name || t("chats.ai_greeting.there")) %></p>
+
+    <p><%= t(".method_html", method: t("zakat.methodologies.#{method}.short")) %></p>
 
     <ul class="space-y-1.5 text-secondary">
       <% %w[rules numbers compare].each do |point| %>

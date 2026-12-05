@@ -13,7 +13,8 @@ class Zakat::Calculator
   Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
   Receipt = Data.define(:receipt, :value, :zakat)
   Payment = Data.define(:entry, :date, :value)
-  Due = Data.define(:date, :hawl_started_on, :wealth, :nisab, :zakat, :paid, :tracked) do
+  # wealth is after subtracting unpaid_zakat, the zakat still owed that day from earlier zakat dates.
+  Due = Data.define(:date, :hawl_started_on, :wealth, :unpaid_zakat, :nisab, :zakat, :paid, :tracked) do
     def outstanding = tracked ? [ zakat - paid, 0 ].max : BigDecimal("0")
 
     def payment_status
@@ -25,7 +26,7 @@ class Zakat::Calculator
   Month = Data.define(:month_end, :wealth, :nisab, :above_nisab, :estimate)
   Result = Data.define(
     :as_of, :currency, :rules, :status, :lines, :receipts, :wealth, :zakatable_assets, :deductions,
-    :nisab, :gold_price_per_gram, :gold_price_date, :hawl_started_on, :hawl_due_on, :projected_zakat,
+    :unpaid_zakat, :nisab, :gold_price_per_gram, :gold_price_date, :hawl_started_on, :hawl_due_on, :projected_zakat,
     :receipts_zakat, :last_due, :resets, :monthly, :series, :warnings, :history_starts_on,
     :dues, :payments, :outstanding, :paid_in_advance, :payment_category_found, :payments_tracked_from
   ) do
@@ -35,6 +36,8 @@ class Zakat::Calculator
     def headline
       return :no_gold_price if status == :no_gold_price
       return :outstanding if outstanding.positive?
+      # Only a method that ignores mid-year dips keeps a zakat year running below nisab.
+      return :below_nisab_hawl_running if status == :below_nisab && hawl_due_on
       return :below_nisab if status == :below_nisab
       last_due&.payment_status == :paid ? :all_paid : :in_hawl
     end
@@ -69,9 +72,13 @@ class Zakat::Calculator
         continuity: rules.hawl_continuity
       )
 
+      dues, payments, advance = dues_with_payments(tracker)
+      outstanding = dues.sum(BigDecimal("0"), &:outstanding)
+      unpaid_zakat = rules.deduct_unpaid_zakat? ? outstanding : BigDecimal("0")
+
       today_lines = lines_on(as_of)
       zakatable = today_lines.select { |l| l.counted.positive? }.sum(BigDecimal("0"), &:counted)
-      deductions = -today_lines.select { |l| l.counted.negative? }.sum(BigDecimal("0"), &:counted)
+      deductions = -today_lines.select { |l| l.counted.negative? }.sum(BigDecimal("0"), &:counted) + unpaid_zakat
       wealth = zakatable - deductions
       nisab = nisab_series[as_of]
       status = if nisab.nil? then :no_gold_price
@@ -82,7 +89,6 @@ class Zakat::Calculator
       hawl_start = tracker.current_start
       flag_limited_history(hawl_start, tracker)
       receipts = receipt_lines(tracker)
-      dues, payments, advance = dues_with_payments(tracker)
 
       Result.new(
         as_of: as_of,
@@ -94,6 +100,7 @@ class Zakat::Calculator
         wealth: wealth,
         zakatable_assets: zakatable,
         deductions: deductions,
+        unpaid_zakat: unpaid_zakat,
         nisab: nisab,
         gold_price_per_gram: nisab && nisab / rules.nisab_grams,
         gold_price_date: GoldPrice.where(date: ..as_of).maximum(:date),
@@ -103,13 +110,13 @@ class Zakat::Calculator
         receipts_zakat: receipts.sum(BigDecimal("0"), &:zakat),
         last_due: dues.last,
         resets: tracker.reset_events.last(5),
-        monthly: monthly_breakdown,
+        monthly: monthly_breakdown(dues, payments),
         series: series_for_chart,
         warnings: warnings.uniq,
         history_starts_on: history_starts_on,
         dues: dues.reverse,
         payments: payments,
-        outstanding: dues.sum(BigDecimal("0"), &:outstanding),
+        outstanding: outstanding,
         paid_in_advance: advance,
         payment_category_found: payment_category_ids.any?,
         payments_tracked_from: tracked_from(tracker)
@@ -265,7 +272,7 @@ class Zakat::Calculator
         end
         notes << :negative_balance if account.asset? && native.negative? && counted.negative?
         notes.concat(line_notes(account, treatment))
-        Line.new(account: account, treatment: treatment, source: Zakat::Treatment.source_for(treatment),
+        Line.new(account: account, treatment: treatment, source: rules.treatment_source(treatment),
                  balance: Money.new(native, account.currency), value: value || BigDecimal("0"), counted: counted, notes: notes)
       end.sort_by { |l| [ -l.counted.abs, l.account.name ] }
     end
@@ -276,7 +283,9 @@ class Zakat::Calculator
       notes << :default_treatment unless setting
       notes << :long_term_percent_missing if treatment == "shares_long_term" && setting&.zakatable_percent.nil?
       notes << :instalments_missing if treatment == "debt_long_term" && annual_instalments(account, setting).nil?
-      notes << :doubtful_debt if treatment == "receivable" && setting && !setting.debtor_can_pay
+      if treatment == "receivable" && setting && !setting.debtor_can_pay
+        notes << (rules.zakat_on_debt_receipts? ? :doubtful_debt : :doubtful_debt_joins_cash)
+      end
       notes << :no_ruling if treatment == "crypto"
       notes
     end
@@ -307,10 +316,13 @@ class Zakat::Calculator
       end
     end
 
-    # Collected doubtful debts get one year of zakat in the hawl they arrive.
-    # A debt the debtor can pay is already counted every year through its
-    # balance, so repayments recorded on it would count the money twice.
+    # Collected doubtful debts get one year of zakat in the hawl they arrive,
+    # unless the method zakats them with the user's other money instead. A debt
+    # the debtor can pay is already counted every year through its balance, so
+    # repayments recorded on it would count the money twice.
     def receipt_lines(tracker)
+      return [] unless rules.zakat_on_debt_receipts?
+
       since = tracker.due_events.last&.date || (as_of - rules.hawl_days)
       receipts = user.zakat_debt_receipts.where(received_on: (since + 1)..as_of).includes(:account)
       receipts.select { |receipt| doubtful_debt?(receipt.account) }.map do |receipt|
@@ -328,22 +340,39 @@ class Zakat::Calculator
     # Applies zakat payments to the oldest tracked due first. Payments made
     # before a due date count toward it (paying early is allowed once nisab is
     # reached); anything left over is paid in advance toward the next due.
+    # When the method treats unpaid zakat as a debt, each zakat date subtracts
+    # what earlier tracked dues still owed that day; a year left below nisab by
+    # it owes nothing.
     def dues_with_payments(tracker)
       from = tracked_from(tracker)
       first_tracked = tracker.due_events.find { |e| e.date >= from }
       payments = zakat_payments(since: first_tracked&.hawl_started_on || tracker.current_start || from)
       remaining = [ payments.sum(BigDecimal("0"), &:value), BigDecimal("0") ].max
 
-      dues = tracker.due_events.map do |event|
-        zakat = (event.wealth * rules.rate).round(2)
+      dues = []
+      tracker.due_events.each do |event|
         tracked = event.date >= from
+        unpaid = tracked ? unpaid_zakat_on(event.date, dues, payments) : BigDecimal("0")
+        wealth = event.wealth - unpaid
+        zakat = wealth >= event.nisab ? (wealth * rules.rate).round(2) : BigDecimal("0")
         paid = tracked ? [ remaining, zakat ].min : BigDecimal("0")
         remaining -= paid
-        Due.new(date: event.date, hawl_started_on: event.hawl_started_on, wealth: event.wealth,
-                nisab: event.nisab, zakat: zakat, paid: paid, tracked: tracked)
+        dues << Due.new(date: event.date, hawl_started_on: event.hawl_started_on, wealth: wealth, unpaid_zakat: unpaid,
+                        nisab: event.nisab, zakat: zakat, paid: paid, tracked: tracked)
       end
 
       [ dues, payments, remaining ]
+    end
+
+    # Zakat from tracked dues before this date not yet paid by it (oldest first).
+    def unpaid_zakat_on(date, dues, payments)
+      return BigDecimal("0") unless rules.deduct_unpaid_zakat?
+
+      owed = dues.select { |d| d.tracked && d.date < date }.sum(BigDecimal("0"), &:zakat)
+      return BigDecimal("0") unless owed.positive?
+
+      paid = payments.select { |p| p.date <= date }.sum(BigDecimal("0"), &:value)
+      [ owed - paid, BigDecimal("0") ].max
     end
 
     def payment_category_ids
@@ -364,10 +393,10 @@ class Zakat::Calculator
 
     # What zakat would be if the zakat date fell at each month end (an estimate),
     # plus how wealth compared with that day's nisab.
-    def monthly_breakdown
+    def monthly_breakdown(dues, payments)
       (0...MONTHS_SHOWN).map do |offset|
         month_end = [ (as_of << offset).end_of_month, as_of ].min
-        wealth = wealth_series[month_end] || BigDecimal("0")
+        wealth = (wealth_series[month_end] || BigDecimal("0")) - unpaid_zakat_on(month_end, dues, payments)
         nisab = nisab_series[month_end]
         above = nisab.present? && wealth >= nisab
         Month.new(month_end: month_end, wealth: wealth, nisab: nisab, above_nisab: above,

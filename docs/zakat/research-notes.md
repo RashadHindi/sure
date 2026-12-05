@@ -158,3 +158,26 @@ Note that the correct number is **1 (1/2)**, not "1 (2/1)".
 - The crypto resolution 237 (8/24) is correct, but it **postponed** the ruling.
 - Res. 28 (3/4) is refined by **Res. 121 (3/13)** of 2001.
 - The pensions resolution is **143 (1/16)** of 2005.
+
+## 13. The Hanafi method as built (checked 2026-12-05)
+
+Hanafi fatwa sources, used by `Zakat::Methodology::SCHOOLS["hanafi"]`. They are fatwa-site answers
+(verified secondary); the classical references they cite were not opened.
+
+| Rule | Hanafi position | Source |
+|---|---|---|
+| Gold nisab | 20 mithqal = **87.48 g** (mithqal 4.374 g); silver 200 dirhams = 612.36 g. Other schools: 85 g / 595 g | Askimam: https://islamqa.org/hanafi/askimam/2324/ ; Mufti Online: https://islamqa.org/hanafi/muftionline/45676/calculation-of-nisaab-of-silver/ |
+| Nisab for money | Many Hanafi muftis use the nisab **more beneficial to the poor**, which today is silver (citing Mufti Taqi Usmani, *Fiqhi Maqalat* 1/31). **The app uses gold, at the user's choice**, and shows silver as the other view | https://islamqa.org/hanafi/askimam/11190/which-nisaab-of-zakaat-to-use/ |
+| Hawl | Nisab is needed at the **start and end** of the year; dips in between are ignored unless net wealth reaches **zero**, which cancels the anniversary | Darul Iftaa Birmingham: https://daruliftabirmingham.co.uk/wealth-drops-below-the-nisab-amount/ ; https://islamqa.org/hanafi/muftionline/97748/wealth-decreasing-below-the-amount-of-nisaab/ |
+| Below nisab on the zakat date | No zakat for that year; a new year starts when nisab is reached again | Darul Iftaa Birmingham: https://daruliftabirmingham.co.uk/?p=27919 |
+| Money gained during the year | Joins the nisab already held and is zakated on the same date | SeekersGuidance: https://seekersguidance.org/answers/zakat/must-i-pay-zakat-on-assets-that-i-acquired-at-the-end-of-the-year |
+| Jewelry | Gold and silver jewelry is zakatable even when worn | dorar.net/feqhia/2134 (see §7) |
+| Debts you owe | Debts owed to people reduce zakatable wealth; for long-term loans only the **current year's instalments** (Kifayat al-Mufti; Mufti Ismail Moosa). A minority (e.g. Darul Iftaa Leicester) deducts no long-term loans | https://islamqa.org/hanafi/fatwaa-dot-com/157675/how-to-deduct-debts-when-calculating-zakat/ ; https://islamqa.org/hanafi/daruliftaa/8395/zakat-on-long-and-short-term-loans/ |
+| Money owed to you | **Strong** debt (loan, sale price) the debtor acknowledges: zakat every year (payable annually or for all years on receipt). **Medium/weak** (price of personal items, mahr, wages): only once received. **Bad debt**: none; once recovered, zakat only from that year, i.e. it joins the user's money | Mufti Online: https://islamqa.org/hanafi/muftionline/46427/do-you-have-to-pay-zakat-on-owed-debts/ ; Askimam: https://islamqa.org/hanafi/askimam/102373/zakat-on-strong-debts/ |
+
+| Unpaid zakat from earlier years | A debt: subtracted from zakatable wealth until paid (Shaykh Abu Usamah, citing al-Durr al-Mukhtar with Radd al-Muhtar 2/282; Darul Iftaa Mahmudiyyah, Zambia: set the unpaid amount aside and calculate on the remainder). **Other view:** MuftiOnline (Mufti Zakaria Makada) does not count it among the year's debts | https://islamqa.org/hanafi/qibla-hanafi/36185/is-unpaid-zakat-from-previous-years-treated-as-a-liability/ ; https://islamqa.org/hanafi/daruliftaazambia/134555/is-previously-unpaid-zakaat-a-liability-when-calculating-zakaat/ ; https://islamqa.org/hanafi/muftionline/97392/discharging-the-zakaat-of-previous-years/ |
+| Whose jewelry | Zakat is due from the owner; a wife's jewelry is her zakat (the user marks it "Not mine") | general principle of ownership (milk tamm) |
+
+**Not modelled:** the Hanafi rule that someone whose zakatable wealth is all gold uses the gold nisab
+while mixed wealth uses the lower nisab; and the separate medium/weak debt tiers (the user unticks
+"can pay" for those, which the account's explanation says).

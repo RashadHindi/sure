@@ -140,6 +140,66 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_not @user.zakat_account_settings.exists?(account: accounts(:depository))
   end
 
+  test "switches to the Hanafi method and back, and rejects unknown methods" do
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "hanafi" } }
+    assert_equal "hanafi", @user.reload.zakat_profile.methodology
+
+    get zakat_path
+    assert_select "h1 + *", text: /Hanafi method/
+    assert_select "select[name='zakat_profile[methodology]'] option[selected][value=hanafi]"
+    assert_select "[role=tabpanel][data-id=rules]", text: /Only the start and end of the year matter/
+    assert_match "value of 87.48 g of gold today", response.body
+    assert_match "the value of 87.48 g of gold, priced every day", response.body
+    assert_match "You need the nisab on the first and last day", response.body
+    assert_match "but gold and silver jewelry is.", response.body
+    assert_select "[role=tabpanel][data-id=rules]", text: /is a debt too, and is deducted until you pay it/
+    assert_select "[role=tabpanel][data-id=rules]", text: /Jewelry that belongs to your wife or anyone else is their zakat/
+    assert_select "[data-zakat-assistant-method-value=hanafi]"
+
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "maliki" } }
+    assert_equal "hanafi", @user.reload.zakat_profile.methodology
+
+    patch profile_zakat_path, params: { zakat_profile: { methodology: "general" } }
+    assert_equal "general", @user.reload.zakat_profile.methodology
+  end
+
+  test "the method picker defaults to the general method" do
+    get zakat_path
+
+    assert_select "select[name='zakat_profile[methodology]'] option", count: Zakat::Methodology::KEYS.size
+    assert_select "select[name='zakat_profile[methodology]'] option[selected][value=general]"
+    assert_match "the value of 85 g of gold, priced every day", response.body
+    assert_match "One day below it and the year starts again", response.body
+    assert_select "[role=tabpanel][data-id=rules]", text: /Unpaid zakat from earlier years is not deducted as a debt/
+    assert_select "[data-zakat-assistant-method-value=general]"
+  end
+
+  test "under the Hanafi method a doubtful debt has no repayment to record" do
+    account = accounts(:other_asset)
+    @user.zakat_account_settings.create!(account: account, treatment: "receivable", debtor_can_pay: false)
+    @user.zakat_debt_receipts.create!(account: account, amount: 100, currency: "USD", received_on: Date.current)
+    @user.create_zakat_profile!(methodology: "hanafi")
+
+    get zakat_path
+
+    assert_select "input[name='zakat_debt_receipt[amount]']", count: 0
+    assert_select "#zakat-group-receipts", count: 0
+    assert_select "#zakat-accounts", text: /Once repaid, the money is in your accounts and is zakated with them/
+  end
+
+  test "under the Hanafi method unpaid zakat is shown as a debt" do
+    @user.create_zakat_profile!(methodology: "hanafi")
+    result = Zakat::Calculator.new(@user).result
+    Zakat::Calculator.any_instance.stubs(:result).returns(result.with(unpaid_zakat: BigDecimal("140"), deductions: result.deductions + 140))
+
+    get zakat_path
+
+    assert_select "#zakat-unpaid-zakat", text: /Zakat still to pay/
+    assert_select "#zakat-unpaid-zakat", text: /−\$140\.00/
+    assert_select "#zakat-unpaid-zakat a[href*=?]", "qibla-hanafi"
+    assert_select "#zakat-group-deducted"
+  end
+
   test "switches to the solar year" do
     patch profile_zakat_path, params: { zakat_profile: { year_basis: "solar" } }
 

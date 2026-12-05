@@ -56,7 +56,7 @@ class ZakatController < ApplicationController
     end
 
     def profile_params
-      params.require(:zakat_profile).permit(:year_basis, :payments_tracked_from)
+      params.require(:zakat_profile).permit(:methodology, :year_basis, :payments_tracked_from)
     end
 
     def account_setting_params

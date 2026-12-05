@@ -23,4 +23,26 @@ class Assistant::Function::GetZakatTest < ActiveSupport::TestCase
     assert_match "IIFA Resolution 21", checking[:source]
     assert_equal 12, result[:monthly_estimates].size
   end
+
+  test "explains each account and the rules by the user's method" do
+    @user.zakat_account_settings.create!(account: accounts(:other_asset), treatment: "personal_jewelry")
+
+    general = Assistant::Function::GetZakat.new(@user.reload).call
+    jewelry = general[:accounts].find { |a| a[:name] == accounts(:other_asset).name }
+    assert_match "Not counted", jewelry[:rule]
+    assert_equal "General method", general[:methodology][:name]
+
+    @user.create_zakat_profile!(methodology: "hanafi")
+    hanafi = Assistant::Function::GetZakat.new(@user.reload).call
+    jewelry = hanafi[:accounts].find { |a| a[:name] == accounts(:other_asset).name }
+
+    assert_equal "Hanafi method", hanafi[:methodology][:name]
+    assert_equal 87.48, hanafi[:methodology][:nisab_grams_of_gold]
+    assert_match "The Hanafi school makes gold and silver jewelry zakatable", jewelry[:rule]
+    assert_match "Hanafi school on gold and silver jewelry", jewelry[:source]
+    topics = hanafi[:methodology][:rules].to_h { |r| [ r[:topic], r[:rule] ] }
+    assert_match "only at the start and end of the year", topics["Zakat year (hawl) continuity"]
+    assert_match "subtracted from zakatable wealth", topics["Zakat you haven't paid yet"]
+    assert_equal "$0.00", hanafi[:unpaid_zakat_subtracted]
+  end
 end

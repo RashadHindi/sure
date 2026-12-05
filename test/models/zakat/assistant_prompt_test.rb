@@ -16,6 +16,17 @@ class Zakat::AssistantPromptTest < ActiveSupport::TestCase
     assert_match "Currency: USD", config[:instructions]
   end
 
+  test "the zakat instructions follow the method the user picked" do
+    assert_match "## The user's method", Assistant.config_for(@zakat_chat)[:instructions]
+    assert_match "The user's zakat method: General method.", Assistant.config_for(@zakat_chat)[:instructions]
+
+    @user.create_zakat_profile!(methodology: "hanafi")
+    instructions = Assistant.config_for(@zakat_chat.reload)[:instructions]
+
+    assert_match "The user's zakat method: Hanafi method.", instructions
+    assert_match "20 mithqal of gold", instructions
+  end
+
   test "a general chat keeps the full assistant and never gets web search" do
     config = Assistant.config_for(@general_chat)
 

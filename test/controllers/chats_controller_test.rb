@@ -125,8 +125,17 @@ class ChatsControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#title_chat h3", text: /Zakat assistant/
     assert_select "[data-testid=zakat-greeting] button[data-action='chat#submitSampleQuestion']", count: 6
     assert_select "[data-testid=zakat-greeting] button[data-chat-question-param=?]", "Explain step by step how my zakat was calculated."
+    assert_select "[data-testid=zakat-greeting][data-zakat-greeting-method=general]", text: /I answer by your method: General method/
     assert_select "form[action=?] input[type=hidden][name='chat[kind]'][value=zakat]", chats_path
     assert_select "textarea[placeholder=?]", "Ask a zakat question ..."
+  end
+
+  test "the zakat greeting names the method the user picked" do
+    @user.create_zakat_profile!(methodology: "hanafi")
+
+    get new_chat_url(kind: "zakat")
+
+    assert_select "[data-testid=zakat-greeting][data-zakat-greeting-method=hanafi] strong", text: "Hanafi method"
   end
 
   test "a new chat ignores unknown kinds" do

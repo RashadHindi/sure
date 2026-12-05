@@ -23,6 +23,20 @@ module Zakat::AssistantPrompt
       other money questions, and stop. Do not answer any part of it.
     - Greetings and thanks: reply in one line and invite a zakat question.
 
+    ## The user's method
+
+    The user picks a zakat method on the Zakat page: the general method or a school's method
+    (such as Hanafi). Session context names it. The rule book and the user's zakat result are
+    for that method, and every answer follows it:
+
+    - State the rules and figures of the user's method, and say which method that is when
+      you explain a rule or a calculation.
+    - Rules of other methods or schools are other views. Show them only in comparisons, and
+      never apply them to the user's figures.
+    - The user can switch method at any time. If an earlier answer in this chat used another
+      method, the current method and the latest figures replace it: say that the method
+      changed and answer again from fresh lookups.
+
     ## How to answer
 
     1. Rules come from this app's rule book. Look it up before answering a rules question and
@@ -58,6 +72,7 @@ module Zakat::AssistantPrompt
   def self.config_for(chat)
     family = chat.user.family
     currency = Money::Currency.new(family.currency)
+    method = (chat.user.zakat_profile || ZakatProfile.new).methodology_rules
 
     {
       instructions: <<~PROMPT,
@@ -67,6 +82,7 @@ module Zakat::AssistantPrompt
         - Today's date: #{Date.current}
         - Date format: #{family.date_format}
         - Currency: #{currency.iso_code} (symbol #{currency.symbol})
+        - The user's zakat method: #{I18n.t("zakat.methodologies.#{method.key}.short")}. #{I18n.t("zakat.methodologies.#{method.key}.description")}
       PROMPT
       functions: FUNCTIONS
     }

@@ -54,6 +54,11 @@ class Zakat::RuleBook
                view: "Debts reduce zakat on money unless you own other non-zakatable assets that could pay them.",
                source: "https://www.dar-alifta.org/ar/fatwa/details/15928/")
     ],
+    "unpaid_zakat" => [
+      View.new(held_by: "Hanafi school (al-Durr al-Mukhtar with Radd al-Muhtar; Qibla.com, Darul Iftaa Mahmudiyyah Zambia)",
+               view: "Zakat owed from earlier years and not yet paid is a debt, so it is subtracted before working out this year's zakat.",
+               source: "https://islamqa.org/hanafi/qibla-hanafi/36185/is-unpaid-zakat-from-previous-years-treated-as-a-liability/")
+    ],
     "debts_owed_to_you" => [
       View.new(held_by: "Maliki school",
                view: "Zakat for one year only, once a loan is repaid (a trader who sells continuously pays on good debts every year).",
@@ -95,6 +100,49 @@ class Zakat::RuleBook
     ]
   }.freeze
 
+  # Where the Hanafi method follows the Hanafi view, the majority view becomes
+  # the other view; topics where both methods agree keep the same other views.
+  HANAFI_OTHER_VIEWS = OTHER_VIEWS.merge(
+    "nisab" => [
+      View.new(held_by: "Many Hanafi muftis (e.g. Mufti Taqi Usmani, Fiqhi Maqalat 1/31)",
+               view: "Money and trade goods are measured against the silver nisab, 612.36 g (200 dirhams), because it is more beneficial to the poor. Today that is a much lower threshold.",
+               source: "https://islamqa.org/hanafi/askimam/11190/which-nisaab-of-zakaat-to-use/"),
+      View.new(held_by: "Maliki, Shafi'i and Hanbali schools; AAOIFI Shari'ah Standard 35",
+               view: "Gold nisab of 85 g (a mithqal of 4.25 g).",
+               source: "https://islamicmarkets.com/publications/zakah-scope-of-standard")
+    ],
+    "hawl_continuity" => [
+      View.new(held_by: "Majority (Maliki, Shafi'i, Hanbali; Zufar among the Hanafis)",
+               view: "The nisab must stay complete for the whole year. One day below it restarts the year.",
+               source: "https://fiqh.islamonline.net/%D8%A7%D9%84%D9%86%D8%B5%D8%A7%D8%A8-%D8%A3%D8%AB%D9%86%D8%A7%D8%A1-%D8%A7%D9%84%D8%AD%D9%88%D9%84/")
+    ],
+    "debts_you_owe" => [
+      View.new(held_by: "Some Hanafi muftis (e.g. Darul Iftaa Leicester)",
+               view: "Long-term loans are not deducted at all; only debts due now are.",
+               source: "https://islamqa.org/hanafi/daruliftaa/8395/zakat-on-long-and-short-term-loans/"),
+      *OTHER_VIEWS["debts_you_owe"]
+    ],
+    "unpaid_zakat" => [
+      View.new(held_by: "Some Hanafi muftis (MuftiOnline, Mufti Zakaria Makada)",
+               view: "Zakat outstanding from earlier years is not counted among this year's debts; it is paid separately.",
+               source: "https://islamqa.org/hanafi/muftionline/97392/discharging-the-zakaat-of-previous-years/")
+    ],
+    "debts_owed_to_you" => [
+      View.new(held_by: "IIFA Resolution 1 (1/2)",
+               view: "A debt owed by an insolvent or procrastinating debtor owes one year of zakat once it is received.",
+               source: "https://iifa-aifi.org/en/32192.html"),
+      *OTHER_VIEWS["debts_owed_to_you"].reject { |v| v.held_by.start_with?("Hanafi") }
+    ],
+    "jewelry" => [
+      View.new(held_by: "Majority (Maliki, Shafi'i, Hanbali)",
+               view: "Permissible jewelry worn for personal use is exempt.",
+               source: "https://dorar.net/feqhia/2134"),
+      *OTHER_VIEWS["jewelry"].reject { |v| v.held_by.start_with?("Hanafi") }
+    ]
+  ).freeze
+
+  OTHER_VIEWS_BY_METHOD = { "general" => OTHER_VIEWS, "hanafi" => HANAFI_OTHER_VIEWS }.freeze
+
   LIMITS = [
     "This is an estimate from the user's records, not a fatwa. Personal cases should go to a qualified scholar.",
     "The gold price is the daily COMEX gold futures close (Yahoo Finance), carried over weekends and holidays.",
@@ -113,23 +161,34 @@ class Zakat::RuleBook
     rate = (m.rate * 100).to_f
     [
       rule("nisab", "Nisab (the minimum wealth)",
-           "#{m.nisab_grams} g of #{m.nisab_metal}, valued with that day's gold price. Zakat applies only when net zakatable wealth is at or above it.",
+           "#{m.nisab_grams_label} g of #{m.nisab_metal}, valued with that day's gold price. Zakat applies only when net zakatable wealth is at or above it.",
            m.nisab_source),
       rule("rate_and_year", "Rate and zakat year",
            "#{rate}% of net zakatable wealth after a #{m.year_basis} year of #{m.hawl_days} days. " \
            "The user can switch between lunar (#{rate_for("lunar")}%, #{days_for("lunar")} days) and solar (#{rate_for("solar")}%, #{days_for("solar")} days).",
            m.rate_source),
       rule("hawl_continuity", "Zakat year (hawl) continuity", hawl_rule_text, m.hawl_source),
-      rule("new_wealth_and_paying_early", "Money gained during the year",
-           "One zakat date: zakat is paid on all wealth held that day, including money gained during the year. For money held less than a year this counts as paying early.",
-           "tajil"),
+      rule("new_wealth_and_paying_early", "Money gained during the year", new_wealth_rule_text, m.new_wealth_source),
       rule("debts_you_owe", "Debts you owe",
            "Debts due now are subtracted in full. For long-term loans only the instalments due in the next #{m.long_term_debt_months} months are subtracted.",
            m.debt_source),
+      rule("unpaid_zakat", "Zakat you haven't paid yet",
+           if m.deduct_unpaid_zakat?
+             "Zakat from an earlier zakat date that is still unpaid is a debt: it is subtracted from zakatable wealth until it is paid. " \
+             "Only zakat dates from when payments are tracked count; earlier ones are assumed paid."
+           else
+             "Zakat from an earlier zakat date that is still unpaid is not subtracted from wealth. It stays owed and is shown as still to pay."
+           end,
+           m.unpaid_zakat_source),
       treatment_rule("debts_owed_to_you", "Money owed to you", "receivable"),
       rule("jewelry", "Jewelry",
-           m.personal_jewelry_zakatable? ? "Personal jewelry is zakatable." : "Personal jewelry worn within normal limits is exempt. Gold and silver held as savings or investment are counted in full.",
-           "jumhur_jewelry"),
+           if m.personal_jewelry_zakatable?
+             "Gold and silver jewelry is counted in full, even when worn, as are gold and silver held as savings. " \
+             "Zakat is due from the owner: jewelry that belongs to a wife or anyone else is their zakat, and the user marks it \"Not mine\"."
+           else
+             "Personal jewelry worn within normal limits is exempt. Gold and silver held as savings or investment are counted in full."
+           end,
+           m.treatment_source("personal_jewelry")),
       rule("shares", "Shares and funds",
            "Held for trading: #{treatment_text("shares_trading")} Held long term: #{treatment_text("shares_long_term")}",
            "iifa_28_121"),
@@ -143,8 +202,8 @@ class Zakat::RuleBook
   end
 
   def treatments
-    Zakat::Treatment::ALL.map do |key, definition|
-      { key: key, label: I18n.t("zakat.treatments.#{key}.label"), rule: treatment_text(key), source: source_hash(definition[:source]) }
+    Zakat::Treatment::ALL.keys.map do |key|
+      { key: key, label: I18n.t("zakat.treatments.#{key}.label"), rule: treatment_text(key), source: source_hash(methodology.treatment_source(key)) }
     end
   end
 
@@ -170,15 +229,24 @@ class Zakat::RuleBook
 
   private
     def rule(key, topic, app_rule, source_key)
-      Rule.new(key: key, topic: topic, app_rule: app_rule, source_key: source_key, other_views: OTHER_VIEWS.fetch(key, []))
+      Rule.new(key: key, topic: topic, app_rule: app_rule, source_key: source_key,
+               other_views: OTHER_VIEWS_BY_METHOD.fetch(methodology.key).fetch(key, []))
     end
 
     def treatment_rule(key, topic, treatment)
-      rule(key, topic, treatment_text(treatment), Zakat::Treatment.source_for(treatment))
+      rule(key, topic, treatment_text(treatment), methodology.treatment_source(treatment))
     end
 
     def treatment_text(treatment)
-      I18n.t("zakat.treatments.#{treatment}.rule")
+      I18n.t("zakat.treatments.#{methodology.treatment_rule_key(treatment)}.rule")
+    end
+
+    def new_wealth_rule_text
+      if methodology.key == "hanafi"
+        "One zakat date: money gained during the year joins the wealth already held and is zakated with it on that date, even if it was held for less than a year."
+      else
+        "One zakat date: zakat is paid on all wealth held that day, including money gained during the year. For money held less than a year this counts as paying early."
+      end
     end
 
     def hawl_rule_text
@@ -186,7 +254,8 @@ class Zakat::RuleBook
       when :throughout
         "Net zakatable wealth must stay at or above nisab every day for a full year. One day below nisab restarts the year; it starts again the next day wealth reaches nisab. After each zakat date a new year begins."
       else
-        "Nisab is checked at the start and end of the year; the year restarts only if wealth is lost entirely."
+        "Nisab is checked only at the start and end of the year. A dip below nisab during the year doesn't matter unless wealth falls to zero. " \
+        "If wealth is below nisab on the zakat date, no zakat is due that year, and a new year starts when it reaches nisab again."
       end
     end
 

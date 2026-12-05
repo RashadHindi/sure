@@ -61,6 +61,41 @@ module Zakat
       title: "IIFA Resolution 237 (8/24), Dubai 2019",
       summary: "The Academy postponed a ruling on cryptocurrencies. No binding ruling exists; treating them like cash at market value is an assumption.",
       url: "https://iifa-aifi.org/en/5980.html"
+    },
+    "hanafi_nisab" => {
+      title: "Hanafi school: nisab of 20 mithqal of gold (Askimam, Mufti Ebrahim Desai)",
+      summary: "20 mithqal at the Hanafi weight of 4.374 g is 87.48 g of gold. Many Hanafi muftis measure money against the silver nisab instead.",
+      url: "https://islamqa.org/hanafi/askimam/2324/1-my-first-question-is-which-measure-of-weight-would-be-correct-as-per-the-hanafi-fiqh-2-if-the-gold-or-silver-possessed-is-not-pure-what-is-the-method-for-determining-the-nisaab-eg-if-any-orname/"
+    },
+    "hanafi_hawl" => {
+      title: "Hanafi school on the hawl (Darul Iftaa Birmingham)",
+      summary: "Nisab is needed at the start and end of the year. Dips in between don't matter unless wealth falls to zero.",
+      url: "https://daruliftabirmingham.co.uk/wealth-drops-below-the-nisab-amount/"
+    },
+    "hanafi_new_wealth" => {
+      title: "Hanafi school on wealth gained during the year (al-mal al-mustafad)",
+      summary: "Money gained during the year joins the nisab already held and is zakated with it on the same zakat date.",
+      url: "https://seekersguidance.org/answers/zakat/must-i-pay-zakat-on-assets-that-i-acquired-at-the-end-of-the-year"
+    },
+    "hanafi_debts" => {
+      title: "Hanafi school on debts you owe (Kifayat al-Mufti; Fatwaa.com, Mufti Ismail Moosa)",
+      summary: "Debts owed to people reduce zakatable wealth. For long-term loans only the current year's instalments are deducted.",
+      url: "https://islamqa.org/hanafi/fatwaa-dot-com/157675/how-to-deduct-debts-when-calculating-zakat/"
+    },
+    "hanafi_receivables" => {
+      title: "Hanafi school on money owed to you (strong, medium and weak debts)",
+      summary: "A loan or sale price the debtor acknowledges owes zakat every year. A bad debt owes nothing; once recovered it is zakated with your other money.",
+      url: "https://islamqa.org/hanafi/muftionline/46427/do-you-have-to-pay-zakat-on-owed-debts/"
+    },
+    "hanafi_unpaid_zakat" => {
+      title: "Hanafi school on unpaid zakat (al-Durr al-Mukhtar with Radd al-Muhtar 2/282; Qibla.com, Shaykh Abu Usamah)",
+      summary: "Zakat owed from earlier years and not yet paid is a debt, so it is subtracted from zakatable wealth until it is paid.",
+      url: "https://islamqa.org/hanafi/qibla-hanafi/36185/is-unpaid-zakat-from-previous-years-treated-as-a-liability/"
+    },
+    "hanafi_jewelry" => {
+      title: "Hanafi school on gold and silver jewelry",
+      summary: "Gold and silver are zakatable whether worn as jewelry or kept as savings.",
+      url: "https://dorar.net/feqhia/2134"
     }
   }.freeze
 

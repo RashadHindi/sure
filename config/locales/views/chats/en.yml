@@ -19,6 +19,7 @@ en:
       unusual_patterns: "Find unusual patterns"
     zakat_greeting:
       greeting: "Assalamu alaikum, %{name}! I'm the zakat assistant. I only answer questions about zakat."
+      method_html: "I answer by your method: <strong>%{method}</strong>. You can change it on the Zakat page."
       points:
         rules: "I answer from this app's rule book and name the source of each rule."
         numbers: "I explain your own zakat step by step, using your real figures."

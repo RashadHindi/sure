@@ -28,8 +28,13 @@ calculation the page shows; the assistant only reads it and explains it.
    app applies.
 4. **Searches the web for what the rule book doesn't cover**, when the model supports it,
    and marks each result "From the web, please verify" with its link.
-5. **Only zakat.** Anything else gets one sentence pointing to the main assistant.
-6. Replies in the user's language (Arabic or English, for example) and never gives fatwas;
+5. **Follows the user's method.** The instructions name the method picked on the Zakat
+   page (General or Hanafi) on every message, and the rule book and result are for that
+   method, including each account's rule. Other methods' rules appear only as other views.
+   If the user switches method mid-chat, the next answer uses the new one. The zakat
+   greeting names the method and reloads when it changes.
+6. **Only zakat.** Anything else gets one sentence pointing to the main assistant.
+7. Replies in the user's language (Arabic or English, for example) and never gives fatwas;
    personal cases are referred to a qualified scholar.
 
 ## The rule book

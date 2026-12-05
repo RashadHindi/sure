@@ -2,15 +2,21 @@
   <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
   <p class="text-sm text-secondary mt-1"><%= t("zakat.methodologies.#{result.rules.key}.description") %></p>
   <ol class="mt-4 space-y-3 text-sm list-decimal pl-5">
-    <li class="text-primary"><%= t(".step_nisab", grams: result.rules.nisab_grams) %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.nisab_source) %></span></li>
-    <li class="text-primary"><%= t(".step_hawl", days: result.rules.hawl_days) %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.hawl_source) %></span></li>
-    <li class="text-primary"><%= t(".step_one_date") %> <span class="text-xs text-subdued"><%= zakat_source_link("tajil") %></span></li>
-    <li class="text-primary"><%= t(".step_debts") %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.debt_source) %></span></li>
+    <li class="text-primary"><%= t(".step_nisab", grams: result.rules.nisab_grams_label) %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.nisab_source) %></span></li>
+    <li class="text-primary"><%= t(".step_hawl.#{result.rules.hawl_continuity}", days: result.rules.hawl_days) %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.hawl_source) %></span></li>
+    <li class="text-primary"><%= t(".step_one_date.#{result.rules.key}") %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.new_wealth_source) %></span></li>
+    <li class="text-primary">
+      <%= t(".step_debts.#{result.rules.key}") %>
+      <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.debt_source) %></span>
+      <% if result.rules.unpaid_zakat_source %>
+        <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.unpaid_zakat_source) %></span>
+      <% end %>
+    </li>
     <li class="text-primary"><%= t(".step_rate", rate: number_to_percentage(result.rules.rate * 100, precision: 3, strip_insignificant_zeros: true)) %> <span class="text-xs text-subdued"><%= zakat_source_link(result.rules.rate_source) %></span></li>
   </ol>
   <%= render DS::Disclosure.new(title: t(".limits_title"), class: "mt-4") do %>
     <ul class="text-sm text-secondary list-disc pl-5 space-y-1">
-      <% t(".limits").each do |limit| %><li><%= limit %></li><% end %>
+      <% t(".limits.#{result.rules.key}").each do |limit| %><li><%= limit %></li><% end %>
     </ul>
   <% end %>
   <p class="text-xs text-subdued mt-4"><%= t(".disclaimer") %></p>

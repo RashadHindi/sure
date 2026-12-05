@@ -4,7 +4,7 @@
 <% turbo_exempts_page_from_cache %>
 <%= tag.div class: "@container space-y-6 pb-6 lg:pb-12 max-w-5xl",
       data: { controller: "zakat-assistant", zakat_assistant_zakat_url_value: new_chat_path(kind: "zakat"),
-              zakat_assistant_general_url_value: chat_view_path(@chat) } do %>
+              zakat_assistant_general_url_value: chat_view_path(@chat), zakat_assistant_method_value: @result.rules.key } do %>
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
@@ -14,10 +14,17 @@
       <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      <%= form_with model: @profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex items-center gap-2 text-sm" do |f| %>
-        <%= f.label :year_basis, t(".year_basis"), class: "text-secondary" %>
-        <%= f.select :year_basis, Zakat::Methodology::YEARS.keys.map { |k| [ t("zakat.year_basis.#{k}"), k ] }, {},
-              class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+      <%= form_with model: @profile, url: profile_zakat_path, method: :patch, data: { controller: "auto-submit-form" }, class: "flex flex-wrap items-center gap-x-4 gap-y-2 text-sm" do |f| %>
+        <span class="flex items-center gap-2">
+          <%= f.label :methodology, t(".methodology"), class: "text-secondary" %>
+          <%= f.select :methodology, Zakat::Methodology::KEYS.map { |k| [ t("zakat.methodologies.#{k}.short"), k ] }, {},
+                class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+        </span>
+        <span class="flex items-center gap-2">
+          <%= f.label :year_basis, t(".year_basis"), class: "text-secondary" %>
+          <%= f.select :year_basis, Zakat::Methodology::YEARS.keys.map { |k| [ t("zakat.year_basis.#{k}"), k ] }, {},
+                class: "bg-container border border-primary rounded-lg px-2 py-1 text-primary", data: { auto_submit_form_target: "auto" } %>
+        </span>
       <% end %>
       <% if Current.family.assistant_enabled? %>
         <%# Desktop opens the assistant sidebar, which is in zakat mode on this page; phones have no sidebar. %>

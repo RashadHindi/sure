@@ -2,9 +2,11 @@
 # finds each hawl (zakat year).
 #
 # With :throughout continuity (the majority view) a hawl starts on the first
-# day wealth reaches nisab and resets on any day it falls below. When a hawl
-# completes, zakat is due on the wealth held that day and the next hawl starts
-# immediately.
+# day wealth reaches nisab and resets on any day it falls below. With
+# :start_and_end (Hanafi) a dip during the year doesn't matter unless wealth is
+# lost entirely, but a year that ends below nisab owes nothing and ends. When a
+# hawl completes, zakat is due on the wealth held that day and the next hawl
+# starts immediately.
 class Zakat::HawlTracker
   Event = Data.define(:type, :date, :hawl_started_on, :wealth, :nisab)
 
@@ -38,11 +40,11 @@ class Zakat::HawlTracker
 
         if wealth >= nisab
           @current_start ||= date
-          if date - @current_start >= hawl_days
+          if year_complete?(date)
             events << Event.new(type: :due, date: date, hawl_started_on: @current_start, wealth: wealth, nisab: nisab)
             @current_start = date
           end
-        elsif @current_start && breaks_hawl?(wealth)
+        elsif @current_start && (breaks_hawl?(wealth) || year_complete?(date))
           events << Event.new(type: :reset, date: date, hawl_started_on: @current_start, wealth: wealth, nisab: nisab)
           @current_start = nil
         end
@@ -51,5 +53,9 @@ class Zakat::HawlTracker
 
     def breaks_hawl?(wealth)
       continuity == :throughout || wealth <= 0
+    end
+
+    def year_complete?(date)
+      date - @current_start >= hawl_days
     end
 end

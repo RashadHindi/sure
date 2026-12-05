@@ -18,8 +18,25 @@ module ZakatHelper
   end
 
   def zakat_line_explanation(line, rules)
-    key = line.treatment == "personal_jewelry" && rules.personal_jewelry_zakatable? ? "personal_jewelry_zakatable" : line.treatment
-    t("zakat.treatments.#{key}.rule", default: t("zakat.treatments.#{line.treatment}.rule"))
+    t("zakat.treatments.#{rules.treatment_rule_key(line.treatment)}.rule")
+  end
+
+  # Tooltip text for a zakat term, worded for the user's method.
+  def zakat_term(term, rules)
+    case term
+    when :nisab then t("zakat.terms.nisab", grams: rules.nisab_grams_label)
+    when :hawl then t("zakat.terms.hawl.#{rules.hawl_continuity}", days: rules.hawl_days)
+    when :wealth then t("zakat.terms.wealth.#{rules.key}")
+    end
+  end
+
+  def zakat_last_reset(result)
+    reset = result.resets.last
+    reason = if result.rules.hawl_continuity == :throughout then "throughout"
+    elsif reset.wealth <= 0 then "fell_to_zero"
+    else "year_end"
+    end
+    t("zakat.calculation.last_reset.#{reason}", date: format_date(reset.date))
   end
 
   def zakat_chart_payload(result)

@@ -79,4 +79,18 @@ fund's 25%, the car loan's $1,000 for the next 12 months and Omar's "can't pay".
 4. **Tick "The debtor can and will pay me back"** on Loan to Omar: +$600 is counted.
 5. **Set Bitcoin to "Not mine"**: wealth drops to $19,000 and zakat to $475.
 6. **Mark the Rental apartment "Held for sale"**: +$50,000 counted as trade goods.
-7. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"
+7. **Switch the Method to Hanafi** (nisab 87.48 g of gold, about $10,744):
+   - The wedding jewelry now counts: wealth is **$22,000**.
+   - The dip to $3,000 on 2025-03-01 no longer restarts the year, so the first year runs from
+     2024-08-01 and zakat was due on **2025-07-21: $550** (2.5% × $22,000). That date is before
+     payments are tracked, so it shows as not tracked.
+   - The next zakat date is **2026-07-10: $540** (2.5% × $21,600, after the $400 payment). The
+     $400 paid on 2026-03-05 counts as paid early toward it, so **$140 is still to pay**.
+   - Omar's repaid $400 has no zakat of its own; it is already in Checking.
+   - The $140 still unpaid is a debt under Hanafi: the Debts group shows **Zakat still to pay
+     −$140**, so wealth is **$21,860** ($24,000 − $2,000 debts − $140).
+   - Next zakat: **2027-06-29, $546.50** (2.5% × $21,860). Paying the $140 first gives the same
+     amount: cash drops by $140 and the debt disappears.
+   - Hover the Nisab and Zakatable wealth info icons: they now say 87.48 g and that jewelry counts.
+   - Open the assistant: the greeting says it answers by the Hanafi method.
+8. **Ask the assistant** (with an AI key set): "How much zakat do I owe and why?"

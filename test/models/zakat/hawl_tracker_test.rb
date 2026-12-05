@@ -43,6 +43,25 @@ class Zakat::HawlTrackerTest < ActiveSupport::TestCase
     assert_equal @start + 354, tracker.due_events.first.date
   end
 
+  test "start and end continuity owes nothing for a year that ends below nisab" do
+    wealth = Array.new(720, 10_000)
+    wealth[354] = 4_000
+    tracker = track(wealth, nisab: 5_000, continuity: :start_and_end)
+
+    assert_equal @start + 354, tracker.reset_events.sole.date
+    assert_equal @start + 355 + 354, tracker.due_events.sole.date
+  end
+
+  test "start and end continuity restarts the year when wealth falls to zero" do
+    wealth = Array.new(400, 10_000)
+    wealth[200] = 0
+    tracker = track(wealth, nisab: 5_000, continuity: :start_and_end)
+
+    assert_empty tracker.due_events
+    assert_equal @start + 200, tracker.reset_events.sole.date
+    assert_equal @start + 201, tracker.current_start
+  end
+
   test "never reaching nisab starts no hawl" do
     tracker = track(Array.new(400, 1_000), nisab: 5_000)
 

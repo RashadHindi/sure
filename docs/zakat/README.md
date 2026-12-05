@@ -9,10 +9,18 @@ current as records change.
 - Detailed research notes with every citation: [research-notes.md](research-notes.md).
 - A demo user with round numbers and every expected figure: [demo-user.md](demo-user.md) (`bin/rails zakat:demo`).
 
-## Methodology: General
+## Methods
 
-The first methodology is for people who follow no specific school and want to
-pay their zakat with confidence. It takes:
+The user picks a method next to the zakat year at the top of the page (**Method**,
+saved on `ZakatProfile#methodology`). **General** is the default; **Hanafi** is the
+first school. Each method is a set of settings in `Zakat::Methodology::SCHOOLS`, and
+the calculator, the Rules tab, every account's explanation and source, and the AI
+assistant's rule book all read the chosen one.
+
+### General
+
+For people who follow no specific school and want to pay their zakat with
+confidence. It takes:
 
 1. **The International Islamic Fiqh Academy (IIFA, مجمع الفقه الإسلامي الدولي)**
    resolutions wherever one exists.
@@ -21,9 +29,35 @@ pay their zakat with confidence. It takes:
 3. **Yusuf al-Qaradawi** (*Fiqh al-Zakah*) for the nisab of money: gold.
 4. **AAOIFI Shari'ah Standard 35** for deducting debts and for the solar-year rate.
 
-Per-school methodologies (Hanafi, Maliki, Shafi'i, Hanbali) are planned. The rule
-set is a single class, `Zakat::Methodology`, so a school only overrides a few
-settings: nisab metal, hawl continuity, jewelry and debt deduction.
+### Hanafi
+
+Follows the Hanafi school where it differs from the general method. Everything not
+listed here is the same as the general method.
+
+| Rule | General | Hanafi | Hanafi source |
+|---|---|---|---|
+| Nisab | 85 g of gold | **87.48 g of gold** (20 mithqal at 4.374 g) | Askimam (Mufti Ebrahim Desai) |
+| Dips below nisab | Any day below nisab restarts the year | **Only the start and end of the year count.** A dip in between is ignored unless wealth falls to zero. Below nisab on the zakat date: no zakat that year, and a new year starts when nisab is reached again | Darul Iftaa Birmingham |
+| Jewelry worn for personal use | Exempt | **Counted.** Zakat is due from the owner: jewelry that belongs to a wife or anyone else is marked "Not mine" | Hanafi school (dorar.net) |
+| Money owed to you that the debtor can't pay | When repaid, one year of zakat on it | **No zakat of its own:** the repaid money joins the user's other money and counts on the next zakat date | Mufti Online; Askimam |
+| Money gained during the year | Counted on the zakat date as paying early | Counted on the zakat date because it joins the wealth already held (al-mal al-mustafad) | SeekersGuidance |
+| Long-term loans | Next 12 months of instalments (AAOIFI) | Same, from contemporary Hanafi fatwas | Kifayat al-Mufti; Fatwaa.com |
+| Zakat still unpaid from an earlier zakat date | Stays owed; not subtracted | **Subtracted as a debt** until paid, on each later zakat date and in today's wealth (shown as "Zakat still to pay" in the Debts group). Only tracked zakat dates count | al-Durr al-Mukhtar with Radd al-Muhtar (Qibla.com); MuftiOnline disagrees and is shown as the other view |
+
+Every tab follows the picked method: tooltips (nisab grams, the hawl rule, what zakatable
+wealth includes), the overview message, the reason a zakat year restarted, the Rules tab
+steps and limits, and each account's explanation and source. Under Hanafi, a doubtful debt
+has no repayment form (repaid money is already in the user's accounts), and when wealth is
+below nisab today but the zakat year is still running, the page says so and gives the date
+nisab is checked again instead of a $0 zakat.
+The user chose the gold nisab for the Hanafi method. Many Hanafi muftis measure money
+against the silver nisab (612.36 g) instead; the Rules tab and the assistant show that
+as the other view. Classical Hanafi texts use the gold nisab only when someone's
+zakatable wealth is all gold; the app uses 87.48 g of gold for everyone.
+
+Maliki, Shafi'i and Hanbali are planned. A school is one more entry in
+`Zakat::Methodology::SCHOOLS`, plus its sources in `Zakat::SOURCES` and its other
+views in `Zakat::RuleBook`.
 
 ## Rules implemented
 
@@ -55,7 +89,7 @@ walks forward one day at a time:
 
 1. On each day it compares net zakatable wealth with that day's nisab (85 g × that day's gold price).
 2. The first day wealth reaches nisab starts a hawl.
-3. Any day below nisab cancels it (majority view). The next day at nisab starts a new one.
+3. Under the general method any day below nisab cancels it (majority view), and the next day at nisab starts a new one. Under the Hanafi method a dip only cancels it when wealth falls to zero, or when wealth is below nisab on the zakat date.
 4. After 354 days (365 for a solar year), zakat is due on the wealth held that day, and the next hawl starts the same day.
 
 Each hawl starts where the previous one ended, so the zakat date is anchored at
@@ -105,7 +139,7 @@ zakat date.
 
 | Piece | Role |
 |---|---|
-| `Zakat::Methodology` | The rule set: nisab grams and metal, rate and hawl length per year type, hawl continuity, jewelry, debt deduction, and source keys. |
+| `Zakat::Methodology` | The rule set of each method (`SCHOOLS`: general, hanafi): nisab grams and metal, rate and hawl length per year type, hawl continuity, jewelry, zakat on repaid doubtful debts, debt deduction, and the source and explanation of each account treatment. |
 | `Zakat::Treatment` | Per-account treatments, defaults from account type, subtype and name, and their sources. |
 | `Zakat::HawlTracker` | Pure engine: walks daily wealth against daily nisab and emits `due` and `reset` events. Unit-tested on its own. |
 | `Zakat::Calculator` | Builds the daily series from balances (forward-filled, converted at month-end rates), applies treatments, runs the tracker and returns a `Result`. |
@@ -129,7 +163,7 @@ those accounts. No existing data or permission is changed.
   rate (today's rate for the current month), to keep rate lookups bounded.
 - COMEX gold futures (`GC=F`) are used as the gold price. They usually sit slightly
   above spot, which makes the nisab slightly higher.
-- Pure gold (24k) is assumed for the 85 g nisab.
+- Pure gold (24k) is assumed for the 85 g (Hanafi: 87.48 g) nisab.
 - Accounts that Sure has not materialized balances for yet are treated as holding
   their current balance since they were created.
 - A hawl that begins on the first day of the user's records may have begun
@@ -137,13 +171,13 @@ those accounts. No existing data or permission is changed.
 
 ## Not supported (known limits)
 
-- Per-school methodologies (planned next), and the silver nisab.
+- The Maliki, Shafi'i and Hanbali methods (planned), and the silver nisab.
 - Livestock, crops and fruit, minerals (rikaz), and zakat al-fitr.
 - Business (company) zakat. Inventory and receivables can be approximated by
   marking accounts as trade goods or money owed to you.
 - Gold by karat or weight. Gold is counted at the value recorded in Sure.
 - Hijri-calendar dates in the UI, and entering a known zakat date by hand.
-- Unpaid zakat from earlier years is not deducted as a debt from later years' wealth.
+- Under the general method, unpaid zakat from earlier years is not deducted as a debt from later years' wealth (the Hanafi method deducts it).
 - The exception that the Maliki and preferred Shafi'i views make for trade goods
   (nisab checked only at year end) is not applied separately.
 - Wealth before the first record in Sure.

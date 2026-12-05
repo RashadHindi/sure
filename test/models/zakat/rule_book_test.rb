@@ -14,9 +14,19 @@ class Zakat::RuleBookTest < ActiveSupport::TestCase
 
   test "every rule names a known source and other views attach to real topics" do
     rule_keys = @book.rules.map(&:key)
+    # Keeping unpaid zakat as owed, rather than subtracting it, is how the app tracks dues, not a ruling.
+    sourced, unsourced = @book.rules.partition(&:source_key)
 
-    @book.rules.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
+    assert_equal [ "unpaid_zakat" ], unsourced.map(&:key)
+    sourced.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
     assert_empty Zakat::RuleBook::OTHER_VIEWS.keys - rule_keys
+  end
+
+  test "the general method keeps unpaid zakat owed and shows the Hanafi deduction as another view" do
+    unpaid = @book.rules.find { |r| r.key == "unpaid_zakat" }
+
+    assert_match "not subtracted", unpaid.app_rule
+    assert unpaid.other_views.any? { |v| v.held_by.start_with?("Hanafi school") }
   end
 
   test "states the rules the methodology actually uses" do
@@ -28,6 +38,29 @@ class Zakat::RuleBookTest < ActiveSupport::TestCase
 
     solar = Zakat::RuleBook.new(Zakat::Methodology.for("general", year_basis: "solar"))
     assert_match "2.577% of net zakatable wealth after a solar year of 365 days", solar.rules.find { |r| r.key == "rate_and_year" }.app_rule
+  end
+
+  test "the Hanafi rule book states the Hanafi rules and lists the majority as the other view" do
+    book = Zakat::RuleBook.new(Zakat::Methodology.for("hanafi"))
+    rules = book.rules.index_by(&:key)
+
+    assert_match "87.48 g of gold", rules["nisab"].app_rule
+    assert_match "only at the start and end of the year", rules["hawl_continuity"].app_rule
+    assert_match "joins the wealth already held", rules["new_wealth_and_paying_early"].app_rule
+    assert_match "even when worn", rules["jewelry"].app_rule
+    assert_match "zakated with your other money", rules["debts_owed_to_you"].app_rule
+    assert_equal "hanafi_jewelry", rules["jewelry"].source_key
+    assert rules["jewelry"].other_views.any? { |v| v.held_by.start_with?("Majority") }
+    assert_not rules["jewelry"].other_views.any? { |v| v.held_by.start_with?("Hanafi") }
+    assert rules["nisab"].other_views.any? { |v| v.view.include?("612.36 g") }
+    assert_match "Not mine", rules["jewelry"].app_rule
+    assert_match "subtracted from zakatable wealth until it is paid", rules["unpaid_zakat"].app_rule
+    assert_equal "hanafi_unpaid_zakat", rules["unpaid_zakat"].source_key
+    assert rules["unpaid_zakat"].other_views.any? { |v| v.held_by.include?("MuftiOnline") }
+
+    book.rules.each { |r| assert_nothing_raised { Zakat.source(r.source_key) } }
+    book.treatments.each { |t| assert t[:rule].present?, "#{t[:key]} has no rule text" }
+    assert_empty Zakat::RuleBook::HANAFI_OTHER_VIEWS.keys - book.rules.map(&:key)
   end
 
   test "lists other schools' views next to the app's rule" do

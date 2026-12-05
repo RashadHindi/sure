@@ -36,7 +36,12 @@
           <% result.dues.each do |due| %>
             <tr class="<%= "text-subdued" unless due.tracked %>">
               <td class="py-2"><%= format_date(due.date) %></td>
-              <td class="py-2 text-right privacy-sensitive"><%= zakat_money(due.wealth, result.currency) %></td>
+              <td class="py-2 text-right privacy-sensitive">
+                <%= zakat_money(due.wealth, result.currency) %>
+                <% if due.unpaid_zakat.positive? %>
+                  <span class="block text-xs text-subdued"><%= t(".unpaid_note", amount: zakat_money(due.unpaid_zakat, result.currency)) %></span>
+                <% end %>
+              </td>
               <td class="py-2 text-right font-medium privacy-sensitive"><%= zakat_money(due.zakat, result.currency) %></td>
               <td class="py-2 text-right privacy-sensitive"><%= due.tracked ? zakat_money(due.paid, result.currency) : "—" %></td>
               <td class="py-2 text-right"><%= zakat_payment_pill(due) %></td>
