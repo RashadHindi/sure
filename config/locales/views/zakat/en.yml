@@ -33,7 +33,7 @@ en:
     accounts:
       saved: Updated how %{name} counts toward zakat.
       title: Your accounts
-      subtitle: We decide how each account counts from its type and name. Tap "Change" if it doesn't match how you hold it.
+      subtitle: We decide how each account counts from its type and name. Tap "Change how it counts" on a card if it doesn't match how you hold it.
       search: Search accounts
       filter: Show accounts
       chips:
@@ -42,8 +42,26 @@ en:
         deducted: Debts
         exempt: Not counted
       no_match: No accounts match your search.
-      change: Change
+      change: Change how it counts
+      counts_as: Counts as
+      balance: "Balance %{amount}"
       source: "Source:"
+      sections:
+        counted:
+          title: Counted toward zakat
+          hint:
+            one: 1 account · zakat is paid on these
+            other: "%{count} accounts · zakat is paid on these"
+        deducted:
+          title: Debts subtracted
+          hint:
+            one: 1 debt · these lower your zakatable wealth
+            other: "%{count} debts · these lower your zakatable wealth"
+        exempt:
+          title: Not counted
+          hint:
+            one: 1 account · no zakat is due on these
+            other: "%{count} accounts · no zakat is due on these"
       groups:
         counted:
           one: Counted (1)
@@ -63,9 +81,7 @@ en:
       record_receipt: Record repayment
       receipt_line: Repayment of doubtful debt from %{name} on %{date} (one year of zakat)
       remove: Remove
-      counted: counted
-      deducted: deducted
-      not_counted: not counted
+      not_counted: No zakat
     receipts:
       saved: Repayment recorded. One year of zakat is now added for it.
       removed: Repayment removed.

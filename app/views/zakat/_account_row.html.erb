@@ -2,63 +2,84 @@
 <% account = line.account %>
 <% warnings = line.notes - [ :default_treatment ] %>
 <% needs_input = (warnings & %i[long_term_percent_missing instalments_missing]).any? %>
-<%= tag.li class: "py-3", data: { providers_filter_target: "card", provider_name: account.name.downcase,
-                                  provider_region: t("zakat.treatments.#{line.treatment}.label").downcase, provider_kind: kind } do %>
-  <div class="flex items-start justify-between gap-4">
-    <div class="min-w-0 space-y-1">
-      <p class="text-sm font-medium text-primary"><%= account.name %></p>
-      <p class="text-xs text-secondary">
-        <span class="font-medium"><%= t("zakat.treatments.#{line.treatment}.label") %></span>
-        · <span class="privacy-sensitive"><%= line.balance.format %></span>
-      </p>
-      <p class="text-xs text-secondary"><%= zakat_line_explanation(line, result.rules) %></p>
-      <% warnings.each do |note| %>
-        <p class="text-xs text-warning flex items-center gap-1"><%= icon "alert-triangle", size: "xs", color: "warning" %><%= t("zakat.notes.#{note}") %></p>
-      <% end %>
+<% amount_class = { counted: "text-primary", deducted: "text-destructive", exempt: "text-subdued" }.fetch(kind) %>
+<% field_class = "w-full bg-container border border-primary rounded-lg px-2 py-1.5 text-sm text-primary" %>
+<%= tag.li class: "bg-container rounded-xl shadow-border-xs p-4 flex flex-col gap-3",
+           data: { providers_filter_target: "card", provider_name: account.name.downcase,
+                   provider_region: t("zakat.treatments.#{line.treatment}.label").downcase, provider_kind: kind } do %>
+  <div class="flex items-start justify-between gap-3">
+    <div class="min-w-0 space-y-1.5">
+      <p class="text-sm font-semibold text-primary truncate"><%= account.name %></p>
+      <%= render DS::Pill.new(label: t("zakat.treatments.#{line.treatment}.label"), tone: :neutral, marker: false) %>
     </div>
-    <p class="text-sm font-semibold shrink-0 privacy-sensitive <%= line.counted.negative? ? "text-destructive" : (line.counted.zero? ? "text-subdued" : "text-primary") %>">
-      <%= line.counted.negative? ? "−" : (line.counted.positive? ? "+" : "") %><%= zakat_money(line.counted.abs, result.currency) %>
-    </p>
+    <div class="text-right shrink-0">
+      <p class="text-base font-semibold privacy-sensitive <%= amount_class %>">
+        <% if kind == :exempt %>
+          <%= t("zakat.accounts.not_counted") %>
+        <% else %>
+          <%= line.counted.negative? ? "−" : "+" %><%= zakat_money(line.counted.abs, result.currency) %>
+        <% end %>
+      </p>
+      <p class="text-xs text-secondary privacy-sensitive"><%= t("zakat.accounts.balance", amount: line.balance.format) %></p>
+    </div>
   </div>
 
-  <%= render DS::Disclosure.new(title: t("zakat.accounts.change"), variant: :inline, align: :left, open: needs_input, body_class: "mt-2 space-y-2 pl-4 border-l border-primary") do %>
-    <%= form_with model: setting || ZakatAccountSetting.new, url: account_zakat_path(account_id: account.id, tab: "accounts"), method: :patch,
-          data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
-      <%= f.select :treatment, zakat_treatment_options(account), { selected: line.treatment },
-            class: "w-full @3xl:w-auto bg-container border border-primary rounded-lg px-2 py-1 text-sm text-primary",
-            data: { auto_submit_form_target: "auto" }, aria: { label: t("zakat.accounts.treatment_for", name: account.name) } %>
-      <% if line.treatment == "shares_long_term" %>
-        <label class="flex items-center gap-2 text-xs text-secondary">
-          <%= t("zakat.accounts.zakatable_percent") %>
-          <%= f.number_field :zakatable_percent, min: 0, max: 100, step: 0.01, class: "w-20 bg-container border border-primary rounded px-2 py-1 text-primary",
-                data: { auto_submit_form_target: "auto" } %> %
-        </label>
-      <% elsif line.treatment == "debt_long_term" %>
-        <label class="flex items-center gap-2 text-xs text-secondary">
-          <%= t("zakat.accounts.annual_due", currency: account.currency) %>
-          <%= f.number_field :annual_due_amount, min: 0, step: 0.01, class: "w-28 bg-container border border-primary rounded px-2 py-1 text-primary",
-                data: { auto_submit_form_target: "auto" } %>
-        </label>
-      <% elsif line.treatment == "receivable" %>
-        <label class="flex items-center gap-2 text-xs text-secondary">
-          <%= f.check_box :debtor_can_pay, { checked: setting.nil? || setting.debtor_can_pay, id: "debtor_can_pay_#{account.id}",
-                data: { auto_submit_form_target: "auto" } }, "true", "false" %>
-          <%= t("zakat.accounts.debtor_can_pay") %>
-        </label>
-      <% end %>
-    <% end %>
-
-    <% if line.treatment == "receivable" && setting && !setting.debtor_can_pay %>
-      <%= form_with model: ZakatDebtReceipt.new, url: account_receipts_zakat_path(account_id: account.id, tab: "accounts"), class: "flex flex-wrap items-center gap-2 text-xs" do |f| %>
-        <%= f.number_field :amount, min: 0, step: 0.01, required: true, placeholder: t("zakat.accounts.received_amount"),
-              class: "w-28 bg-container border border-primary rounded px-2 py-1 text-primary" %>
-        <%= f.date_field :received_on, value: Date.current, required: true, class: "bg-container border border-primary rounded px-2 py-1 text-primary" %>
-        <%= render DS::Button.new(text: t("zakat.accounts.record_receipt"), variant: :outline, size: :sm, type: :submit) %>
-      <% end %>
-    <% end %>
-
-    <% if line.source %>
-      <p class="text-xs text-subdued"><%= t("zakat.accounts.source") %> <%= zakat_source_link(line.source) %></p>
-    <% end %>
+  <p class="text-xs text-secondary"><%= zakat_line_explanation(line, result.rules) %></p>
+  <% warnings.each do |note| %>
+    <p class="text-xs text-warning flex items-start gap-1"><%= icon "alert-triangle", size: "xs", color: "warning", class: "mt-0.5 shrink-0" %><%= t("zakat.notes.#{note}") %></p>
   <% end %>
+
+  <div class="mt-auto pt-3 border-t border-primary">
+    <%= render DS::Disclosure.new(variant: :inline, open: needs_input, body_class: "mt-3 rounded-lg bg-surface-inset p-3 space-y-3") do |disclosure| %>
+      <% disclosure.with_summary_content do %>
+        <span class="flex items-center justify-between gap-2 text-sm text-secondary hover:text-primary">
+          <span class="flex items-center gap-1.5"><%= icon "settings-2", size: "sm" %><%= t("zakat.accounts.change") %></span>
+          <%= disclosure_chevron %>
+        </span>
+      <% end %>
+
+      <%= form_with model: setting || ZakatAccountSetting.new, url: account_zakat_path(account_id: account.id, tab: "accounts"), method: :patch,
+            data: { controller: "auto-submit-form" }, class: "space-y-3" do |f| %>
+        <label class="block space-y-1 text-xs text-secondary">
+          <span><%= t("zakat.accounts.counts_as") %></span>
+          <%= f.select :treatment, zakat_treatment_options(account), { selected: line.treatment }, class: field_class,
+                data: { auto_submit_form_target: "auto" }, aria: { label: t("zakat.accounts.treatment_for", name: account.name) } %>
+        </label>
+        <% if line.treatment == "shares_long_term" %>
+          <label class="block space-y-1 text-xs text-secondary">
+            <span><%= t("zakat.accounts.zakatable_percent") %> (%)</span>
+            <%= f.number_field :zakatable_percent, min: 0, max: 100, step: 0.01, class: field_class, data: { auto_submit_form_target: "auto" } %>
+          </label>
+        <% elsif line.treatment == "debt_long_term" %>
+          <label class="block space-y-1 text-xs text-secondary">
+            <span><%= t("zakat.accounts.annual_due", currency: account.currency) %></span>
+            <%= f.number_field :annual_due_amount, min: 0, step: 0.01, class: field_class, data: { auto_submit_form_target: "auto" } %>
+          </label>
+        <% elsif line.treatment == "receivable" %>
+          <label class="flex items-center gap-2 text-sm text-primary">
+            <%= f.check_box :debtor_can_pay, { checked: setting.nil? || setting.debtor_can_pay, id: "debtor_can_pay_#{account.id}",
+                  data: { auto_submit_form_target: "auto" } }, "true", "false" %>
+            <%= t("zakat.accounts.debtor_can_pay") %>
+          </label>
+        <% end %>
+      <% end %>
+
+      <% if line.treatment == "receivable" && setting && !setting.debtor_can_pay %>
+        <%= form_with model: ZakatDebtReceipt.new, url: account_receipts_zakat_path(account_id: account.id, tab: "accounts"),
+              class: "space-y-2 pt-3 border-t border-primary" do |f| %>
+          <p class="text-xs font-medium text-primary"><%= t("zakat.accounts.record_receipt") %></p>
+          <div class="grid grid-cols-2 gap-2">
+            <%= f.number_field :amount, min: 0, step: 0.01, required: true, placeholder: t("zakat.accounts.received_amount"),
+                  aria: { label: t("zakat.accounts.received_amount") }, class: field_class %>
+            <%= f.date_field :received_on, value: Date.current, required: true, class: field_class %>
+          </div>
+          <%= render DS::Button.new(text: t("zakat.accounts.record_receipt"), variant: :outline, size: :sm, type: :submit, full_width: true) %>
+        <% end %>
+      <% end %>
+
+      <% if line.source %>
+        <p class="text-xs text-subdued"><%= t("zakat.accounts.source") %> <%= zakat_source_link(line.source) %></p>
+      <% end %>
+    <% end %>
+  </div>
 <% end %>
