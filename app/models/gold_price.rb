@@ -5,6 +5,7 @@ class GoldPrice < ApplicationRecord
   GRAMS_PER_TROY_OUNCE = BigDecimal("31.1034768")
   YAHOO_SYMBOL = "GC=F".freeze
   SPOT_URL = "https://api.gold-api.com/price/XAU".freeze
+  PUBLIC_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/GC=F".freeze
 
   validates :date, presence: true, uniqueness: true
   validates :price_per_gram_usd, numericality: { greater_than: 0 }
@@ -45,17 +46,44 @@ class GoldPrice < ApplicationRecord
     end
 
     def fetch_history(start_date:, end_date:)
+      end_date = [ end_date, Date.current ].min
+      rows = history_from_provider(start_date, end_date).presence || history_from_public_chart(start_date, end_date)
+      upsert_all(rows, unique_by: :date) if rows.present?
+    end
+
+    def history_from_provider(start_date, end_date)
       provider = Provider::Registry.get_provider(:yahoo_finance)
-      response = provider&.fetch_security_prices(symbol: YAHOO_SYMBOL, start_date: start_date, end_date: [ end_date, Date.current ].min)
+      response = provider&.fetch_security_prices(symbol: YAHOO_SYMBOL, start_date: start_date, end_date: end_date)
       return log_failure("yahoo_finance", response&.error) unless response&.success?
 
-      rows = response.data.filter_map do |price|
+      response.data.filter_map do |price|
         next unless price.currency.to_s.upcase == "USD" && price.price.to_d.positive?
         row(price.date, price.price.to_d / GRAMS_PER_TROY_OUNCE, "yahoo_finance")
       end
-      upsert_all(rows, unique_by: :date) if rows.any?
     rescue StandardError => e
       log_failure("yahoo_finance", e)
+    end
+
+    # Yahoo's public chart endpoint serves daily closes without the session
+    # crumb the securities provider uses, so gold history survives when that
+    # provider is rate limited or unauthenticated.
+    def history_from_public_chart(start_date, end_date)
+      response = Faraday.new(request: { timeout: 15, open_timeout: 5 }, headers: { "User-Agent" => "Mozilla/5.0" })
+                        .get(PUBLIC_CHART_URL, period1: start_date.to_time.to_i, period2: (end_date + 1).to_time.to_i, interval: "1d")
+      return log_failure("yahoo_public_chart", "HTTP #{response.status}") unless response.success?
+
+      chart = JSON.parse(response.body).dig("chart", "result", 0) || {}
+      return log_failure("yahoo_public_chart", "unexpected currency") unless chart.dig("meta", "currency") == "USD"
+
+      closes = chart.dig("indicators", "quote", 0, "close") || []
+      zone = ActiveSupport::TimeZone[chart.dig("meta", "exchangeTimezoneName").to_s] || Time.zone
+      (chart["timestamp"] || []).each_with_index.filter_map do |timestamp, index|
+        close = closes[index]
+        next unless close&.positive?
+        row(zone.at(timestamp).to_date, close.to_d / GRAMS_PER_TROY_OUNCE, "yahoo_finance")
+      end
+    rescue StandardError => e
+      log_failure("yahoo_public_chart", e)
     end
 
     def fetch_spot
