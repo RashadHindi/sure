@@ -26,18 +26,28 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "[data-testid=zakat-tabs] [role=tab]", text: "Ask AI", count: 0
     assert_select "[data-controller='zakat-assistant'][data-zakat-assistant-zakat-url-value=?]", new_chat_path(kind: "zakat")
-    assert_select "[data-zakat-assistant-general-url-value=?]", new_chat_path
+    assert_select "[data-zakat-assistant-general-url-value=?]", chats_path
     assert_select "button[data-action='app-layout#openRightSidebar']", text: /Ask AI/
     assert_select "textarea", count: 0
   end
 
-  test "reopens the user's last zakat chat in the assistant" do
-    chat = @user.chats.create!(title: "My zakat", kind: "zakat")
-    @user.update!(last_viewed_chat: chat)
+  test "starts at the zakat questions and returns to the last general chat on leaving" do
+    @user.chats.create!(title: "Earlier zakat", kind: "zakat")
+    @user.update!(last_viewed_chat: chats(:one))
 
     get zakat_path
 
-    assert_select "[data-zakat-assistant-zakat-url-value=?]", chat_path(chat)
+    assert_select "[data-zakat-assistant-zakat-url-value=?]", new_chat_path(kind: "zakat")
+    assert_select "[data-zakat-assistant-general-url-value=?]", chat_path(chats(:one))
+    assert_select "meta[name=turbo-cache-control][content=no-cache]"
+  end
+
+  test "other pages' assistant never opens a zakat chat" do
+    @user.update!(last_viewed_chat: @user.chats.create!(title: "My zakat", kind: "zakat"))
+
+    get root_path
+
+    assert_select "turbo-frame#sidebar_chat[src=?]", chats_path
   end
 
   test "has no Ask AI button when the family's assistant is off" do

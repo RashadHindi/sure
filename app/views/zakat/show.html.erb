@@ -1,7 +1,10 @@
 <% currency = @result.currency %>
+<%# The assistant URLs below must be current, so a cached copy of this page never
+    points the sidebar at a chat that has since been deleted. %>
+<% turbo_exempts_page_from_cache %>
 <%= tag.div class: "@container space-y-6 pb-6 lg:pb-12 max-w-5xl",
-      data: { controller: "zakat-assistant", zakat_assistant_zakat_url_value: zakat_chat_view_path(@chat),
-              zakat_assistant_general_url_value: new_chat_path } do %>
+      data: { controller: "zakat-assistant", zakat_assistant_zakat_url_value: new_chat_path(kind: "zakat"),
+              zakat_assistant_general_url_value: chat_view_path(@chat) } do %>
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">

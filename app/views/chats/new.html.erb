@@ -1,6 +1,6 @@
 <%= turbo_frame_tag chat_frame do %>
-  <%# data-chat-kind and data-chat-new let the Zakat page tell what the sidebar is showing. %>
-  <div class="flex flex-col h-full md:p-4" data-chat-kind="<%= @chat.kind %>" data-chat-new>
+  <%# data-chat-kind lets the Zakat page tell what the sidebar is showing. %>
+  <div class="flex flex-col h-full md:p-4" data-chat-kind="<%= @chat.kind %>">
     <%= render "chats/chat_nav", chat: @chat %>
 
     <% if show_demo_warning? %>

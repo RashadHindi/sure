@@ -3,10 +3,13 @@
 On the Zakat page the assistant sidebar switches to the *zakat assistant*: the app's
 existing AI assistant, limited to zakat. Its greeting lists suggested zakat questions, and
 the sidebar's own message box is the only place to type; the first message starts a
-*zakat chat*, which keeps its history like any chat and shows a green **Zakat** label. If
-the user's last chat was a zakat chat, the sidebar reopens it instead. Leaving the page
-before asking anything puts the general assistant back. The **Ask AI** button in the page
-header opens the sidebar (on phones, which have no sidebar, the zakat chat page).
+*zakat chat*, which keeps its history like any chat and shows a green **Zakat** label.
+Arriving on the page always starts at that greeting; earlier zakat chats are in their own
+list (`/chats?kind=zakat`, **All chats** in a zakat chat), whose menu starts new zakat
+chats. Leaving the page always puts the general assistant back, with its own last chat and
+a list without zakat chats. The page is kept out of Turbo's cache so its assistant links
+are never stale (a deleted chat is never asked for again). The **Ask AI** button in the page header opens
+the sidebar (on phones, which have no sidebar, the zakat chat page).
 
 The AI never calculates. Every figure comes from `Zakat::Calculator`, the same
 calculation the page shows; the assistant only reads it and explains it.
@@ -63,7 +66,7 @@ book, a rule names an unknown source, or the stated rate or nisab drifts from th
 | Instructions and tools for a zakat chat | `app/models/zakat/assistant_prompt.rb`, used by `Assistant::Configurable.config_for` |
 | Rule book and its tool | `app/models/zakat/rule_book.rb`, `Assistant::Function::GetZakatRules` |
 | Web search | `Assistant::Function::WebSearch`, a provider-hosted tool (`hosted: "web_search"`) |
-| Zakat mode of the sidebar | `zakat_assistant_controller.js` on the Zakat page, `chats/new?kind=zakat`, `chats/_zakat_greeting.html.erb` |
+| Zakat mode of the sidebar | `zakat_assistant_controller.js` on the Zakat page, `chats/new?kind=zakat`, `chats?kind=zakat`, `chats/_zakat_greeting.html.erb`; the general assistant skips zakat chats (`ApplicationController#set_default_chat`, `ChatsController`) |
 
 - A zakat chat gets **only** `get_zakat`, `get_zakat_rules` and web search. It can't read
   transactions or change anything.

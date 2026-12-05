@@ -40,7 +40,6 @@ en:
     chat_nav:
       all_chats: "All chats"
       start_new_chat: "Start new chat"
-      new_zakat_chat: "New zakat chat"
       edit_chat_title: "Edit chat title"
       delete_chat: "Delete chat"
     error:
@@ -50,6 +49,7 @@ en:
     index:
       chats: "Chats"
       new_chat: "New chat"
+      zakat_chats: "Zakat chats"
     new:
       default_title: "New chat %{timestamp}"
       zakat_title: "Zakat assistant"
