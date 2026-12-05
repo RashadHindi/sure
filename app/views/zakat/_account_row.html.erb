@@ -1,0 +1,63 @@
+<%# locals: (line:, setting:, result:) %>
+<% account = line.account %>
+<% warnings = line.notes - [ :default_treatment ] %>
+<% needs_input = (warnings & %i[long_term_percent_missing instalments_missing]).any? %>
+<li class="py-3">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0 space-y-1">
+      <p class="text-sm font-medium text-primary"><%= account.name %></p>
+      <p class="text-xs text-secondary">
+        <span class="font-medium"><%= t("zakat.treatments.#{line.treatment}.label") %></span>
+        · <span class="privacy-sensitive"><%= line.balance.format %></span>
+      </p>
+      <p class="text-xs text-secondary"><%= zakat_line_explanation(line, result.rules) %></p>
+      <% warnings.each do |note| %>
+        <p class="text-xs text-warning flex items-center gap-1"><%= icon "alert-triangle", size: "xs", color: "warning" %><%= t("zakat.notes.#{note}") %></p>
+      <% end %>
+    </div>
+    <p class="text-sm font-semibold shrink-0 privacy-sensitive <%= line.counted.negative? ? "text-destructive" : (line.counted.zero? ? "text-subdued" : "text-primary") %>">
+      <%= line.counted.negative? ? "−" : (line.counted.positive? ? "+" : "") %><%= zakat_money(line.counted.abs, result.currency) %>
+    </p>
+  </div>
+
+  <%= render DS::Disclosure.new(title: t("zakat.accounts.change"), variant: :inline, align: :left, open: needs_input, body_class: "mt-2 space-y-2 pl-4 border-l border-primary") do %>
+    <%= form_with model: setting || ZakatAccountSetting.new, url: account_zakat_path(account_id: account.id), method: :patch,
+          data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
+      <%= f.select :treatment, zakat_treatment_options(account), { selected: line.treatment },
+            class: "w-full @3xl:w-auto bg-container border border-primary rounded-lg px-2 py-1 text-sm text-primary",
+            data: { auto_submit_form_target: "auto" }, aria: { label: t("zakat.accounts.treatment_for", name: account.name) } %>
+      <% if line.treatment == "shares_long_term" %>
+        <label class="flex items-center gap-2 text-xs text-secondary">
+          <%= t("zakat.accounts.zakatable_percent") %>
+          <%= f.number_field :zakatable_percent, min: 0, max: 100, step: 0.01, class: "w-20 bg-container border border-primary rounded px-2 py-1 text-primary",
+                data: { auto_submit_form_target: "auto" } %> %
+        </label>
+      <% elsif line.treatment == "debt_long_term" %>
+        <label class="flex items-center gap-2 text-xs text-secondary">
+          <%= t("zakat.accounts.annual_due", currency: account.currency) %>
+          <%= f.number_field :annual_due_amount, min: 0, step: 0.01, class: "w-28 bg-container border border-primary rounded px-2 py-1 text-primary",
+                data: { auto_submit_form_target: "auto" } %>
+        </label>
+      <% elsif line.treatment == "receivable" %>
+        <label class="flex items-center gap-2 text-xs text-secondary">
+          <%= f.check_box :debtor_can_pay, { checked: setting.nil? || setting.debtor_can_pay, id: "debtor_can_pay_#{account.id}",
+                data: { auto_submit_form_target: "auto" } }, "true", "false" %>
+          <%= t("zakat.accounts.debtor_can_pay") %>
+        </label>
+      <% end %>
+    <% end %>
+
+    <% if line.treatment == "receivable" && setting && !setting.debtor_can_pay %>
+      <%= form_with model: ZakatDebtReceipt.new, url: account_receipts_zakat_path(account_id: account.id), class: "flex flex-wrap items-center gap-2 text-xs" do |f| %>
+        <%= f.number_field :amount, min: 0, step: 0.01, required: true, placeholder: t("zakat.accounts.received_amount"),
+              class: "w-28 bg-container border border-primary rounded px-2 py-1 text-primary" %>
+        <%= f.date_field :received_on, value: Date.current, required: true, class: "bg-container border border-primary rounded px-2 py-1 text-primary" %>
+        <%= render DS::Button.new(text: t("zakat.accounts.record_receipt"), variant: :outline, size: :sm, type: :submit) %>
+      <% end %>
+    <% end %>
+
+    <% if line.source %>
+      <p class="text-xs text-subdued"><%= t("zakat.accounts.source") %> <%= zakat_source_link(line.source) %></p>
+    <% end %>
+  <% end %>
+</li>

@@ -1,6 +1,6 @@
 <% currency = @result.currency %>
-<div class="@container space-y-6 pb-6 lg:pb-12">
-  <header class="flex flex-wrap items-start justify-between gap-4">
+<div class="@container space-y-6 pb-6 lg:pb-12 max-w-5xl">
+  <header class="flex flex-wrap items-end justify-between gap-4">
     <div>
       <div class="flex items-center gap-2">
         <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
@@ -15,14 +15,16 @@
     <% end %>
   </header>
 
+  <%= render "zakat/answer", result: @result, currency: currency %>
+
   <% @result.warnings.each do |key, arg| %>
     <%= render DS::Alert.new(variant: :warning, message: t("zakat.warnings.#{key}", value: arg.is_a?(Date) ? format_date(arg) : arg)) %>
   <% end %>
 
-  <%= render "zakat/summary", result: @result, currency: currency %>
+  <%= render "zakat/calculation", result: @result, currency: currency %>
+  <%= render "zakat/accounts", result: @result, settings: @settings %>
   <%= render "zakat/chart", result: @result %>
   <%= render "zakat/history", result: @result, profile: @profile, currency: currency %>
   <%= render "zakat/monthly", result: @result, currency: currency %>
-  <%= render "zakat/accounts", result: @result, currency: currency, settings: @settings %>
   <%= render "zakat/rules", result: @result %>
 </div>

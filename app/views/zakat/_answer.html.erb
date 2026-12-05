@@ -1,0 +1,24 @@
+<% headline = result.headline %>
+<% tone_classes = { outstanding: "bg-destructive/5 border-destructive/20", all_paid: "bg-success/5 border-success/20",
+                    in_hawl: "bg-container border-primary", below_nisab: "bg-container border-primary",
+                    no_gold_price: "bg-warning/5 border-warning/20" }.fetch(headline) %>
+<section class="rounded-xl border p-6 <%= tone_classes %>" aria-labelledby="zakat-answer">
+  <div class="flex items-start gap-4">
+    <%= render DS::FilledIcon.new(icon: { outstanding: "alert-circle", all_paid: "check", in_hawl: "calendar-clock", below_nisab: "info", no_gold_price: "alert-triangle" }.fetch(headline),
+          variant: :container, size: :lg) %>
+    <div class="space-y-2 min-w-0">
+      <h2 id="zakat-answer" class="text-xl @3xl:text-2xl font-semibold text-primary privacy-sensitive">
+        <%= t(".#{headline}.title", amount: zakat_money(result.outstanding, currency), date: result.last_due && format_date(result.last_due.date)) %>
+      </h2>
+
+      <% if result.hawl_due_on %>
+        <p class="text-base text-primary privacy-sensitive">
+          <%= t(".next", amount: zakat_money(result.next_zakat, currency), date: format_date(result.hawl_due_on),
+                count: [ (result.hawl_due_on - result.as_of).to_i, 0 ].max) %>
+        </p>
+      <% end %>
+
+      <p class="text-sm text-secondary"><%= t(".#{headline}.body", nisab: zakat_money(result.nisab, currency)) %></p>
+    </div>
+  </div>
+</section>

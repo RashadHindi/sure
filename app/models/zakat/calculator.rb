@@ -30,6 +30,19 @@ class Zakat::Calculator
     :dues, :payments, :outstanding, :paid_in_advance, :payment_category_found, :payments_tracked_from
   ) do
     def above_nisab? = status == :in_hawl
+
+    # The one-line answer the page leads with.
+    def headline
+      return :no_gold_price if status == :no_gold_price
+      return :outstanding if outstanding.positive?
+      return :below_nisab if status == :below_nisab
+      last_due&.payment_status == :paid ? :all_paid : :in_hawl
+    end
+
+    def next_zakat = [ projected_zakat + receipts_zakat - paid_in_advance, 0 ].max
+    def counted_lines = lines.select { |l| l.counted.positive? }
+    def deducted_lines = lines.select { |l| l.counted.negative? }
+    def exempt_lines = lines.select { |l| l.counted.zero? }
   end
 
   attr_reader :user, :as_of

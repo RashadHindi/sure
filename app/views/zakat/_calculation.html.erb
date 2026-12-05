@@ -1,0 +1,64 @@
+<% rate = number_to_percentage(result.rules.rate * 100, precision: 3, strip_insignificant_zeros: true) %>
+<%= render DS::Card.new do %>
+  <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
+
+  <div class="mt-4 flex flex-wrap items-center gap-2 text-center">
+    <%= render "zakat/equation_box", label: t(".counted"), value: zakat_money(result.zakatable_assets, currency), hint: t(".counted_hint", count: result.counted_lines.size) %>
+    <span class="self-center text-xl text-secondary" aria-hidden="true">−</span>
+    <%= render "zakat/equation_box", label: t(".deducted"), value: zakat_money(result.deductions, currency), hint: t(".deducted_hint", count: result.deducted_lines.size) %>
+    <span class="self-center text-xl text-secondary" aria-hidden="true">=</span>
+    <%= render "zakat/equation_box", label: t(".wealth"), value: zakat_money(result.wealth, currency), hint: t(".wealth_hint"), term: :wealth, strong: true %>
+    <span class="self-center text-xl text-secondary" aria-hidden="true">× <%= rate %></span>
+    <%= render "zakat/equation_box", label: t(".zakat"), value: zakat_money(result.projected_zakat, currency), hint: t(".zakat_hint"), strong: true %>
+  </div>
+
+  <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <span class="flex items-center gap-1 text-secondary">
+      <%= t(".nisab_label") %>
+      <%= render DS::Tooltip.new(text: t("zakat.terms.nisab"), as: :span) %>
+    </span>
+    <% if result.nisab %>
+      <span class="font-medium text-primary"><%= zakat_money(result.nisab, currency) %></span>
+      <span class="text-xs text-secondary"><%= t(".nisab_detail", grams: result.rules.nisab_grams, price: zakat_money(result.gold_price_per_gram, currency), date: format_date(result.gold_price_date)) %></span>
+      <%= render DS::Pill.new(label: result.above_nisab? ? t(".above") : t(".below"), tone: result.above_nisab? ? :green : :gray) %>
+    <% else %>
+      <%= render DS::Pill.new(label: t(".no_price"), tone: :amber) %>
+    <% end %>
+  </div>
+  <% if result.receipts_zakat.positive? %>
+    <p class="mt-2 text-xs text-secondary"><%= t(".receipts", amount: zakat_money(result.receipts_zakat, currency)) %></p>
+  <% end %>
+
+  <div class="mt-6 pt-6 border-t border-primary">
+    <div class="flex items-center gap-1">
+      <h3 class="text-sm font-medium text-primary"><%= t(".hawl_title") %></h3>
+      <%= render DS::Tooltip.new(text: t("zakat.terms.hawl", days: result.rules.hawl_days), as: :span) %>
+    </div>
+    <% if result.hawl_started_on %>
+      <% percent = zakat_hawl_percent(result) %>
+      <div class="mt-3 h-3 rounded-full bg-surface-inset overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= percent %>"
+           aria-label="<%= t(".hawl_progress", percent: percent) %>">
+        <div class="h-3 rounded-full bg-success" style="width: <%= percent %>%"></div>
+      </div>
+      <div class="mt-2 flex justify-between text-xs">
+        <div>
+          <p class="text-secondary"><%= t(".started") %></p>
+          <p class="font-medium text-primary"><%= format_date(result.hawl_started_on) %></p>
+        </div>
+        <div class="text-center">
+          <p class="text-secondary"><%= t(".today") %></p>
+          <p class="font-medium text-primary"><%= t(".days_left", count: [ (result.hawl_due_on - result.as_of).to_i, 0 ].max) %></p>
+        </div>
+        <div class="text-right">
+          <p class="text-secondary"><%= t(".due") %></p>
+          <p class="font-medium text-primary"><%= format_date(result.hawl_due_on) %></p>
+        </div>
+      </div>
+    <% else %>
+      <p class="mt-2 text-sm text-secondary"><%= t(".no_hawl") %></p>
+    <% end %>
+    <% if result.resets.any? %>
+      <p class="mt-3 text-xs text-secondary"><%= t(".last_reset", date: format_date(result.resets.last.date)) %></p>
+    <% end %>
+  </div>
+<% end %>

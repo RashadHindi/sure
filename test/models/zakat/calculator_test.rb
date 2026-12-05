@@ -93,6 +93,7 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     result = calculate
 
     assert_equal :below_nisab, result.status
+    assert_equal :below_nisab, result.headline
     assert_equal 0, result.projected_zakat
     assert_nil result.hawl_started_on
   end
@@ -133,11 +134,15 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
     assert_equal :partial, due.payment_status
     assert_equal 300, due.paid
     assert_equal 200, calculate.outstanding
+    assert_equal :outstanding, calculate.headline
 
     create_transaction(account: checking, date: @as_of - 5, amount: 250, currency: "USD", category: category)
     materialize(checking)
 
     result = calculate
+    assert_equal :all_paid, result.headline
+    # 2.5% of the $19,450 left after paying, less the $50 already paid in advance
+    assert_equal BigDecimal("436.25"), result.next_zakat
     assert_equal :paid, result.last_due.payment_status
     assert_equal 0, result.outstanding
     assert_equal 50, result.paid_in_advance

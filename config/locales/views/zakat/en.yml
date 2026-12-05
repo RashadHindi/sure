@@ -5,14 +5,27 @@ en:
   zakat:
     show:
       title: Zakat
-      subtitle: Your expected zakat, calculated from your accounts' daily balances, with every rule and source shown.
+      subtitle: Calculated from your accounts, with every rule explained.
       year_basis: Zakat year
     profile:
       saved: Zakat settings saved.
     accounts:
       saved: Updated how %{name} counts toward zakat.
-      title: How each account counts
-      subtitle: We pick a default for each account from its type and name. Change it if it doesn't match how you hold that asset.
+      title: Your accounts
+      subtitle: We decide how each account counts from its type and name. Tap "Change" if it doesn't match how you hold it.
+      change: Change
+      source: "Source:"
+      groups:
+        counted:
+          one: Counted (1)
+          other: Counted (%{count})
+        deducted:
+          one: Debts subtracted (1)
+          other: Debts subtracted (%{count})
+        exempt:
+          one: Not counted (1)
+          other: Not counted (%{count})
+        receipts: One-time zakat on repaid debts
       treatment_for: Zakat treatment for %{name}
       zakatable_percent: Zakatable share of the companies' assets
       annual_due: Instalments due in the next 12 months (%{currency})
@@ -37,34 +50,62 @@ en:
           For people who follow no specific school. Uses the resolutions of the International Islamic Fiqh
           Academy (IIFA) where they exist, the majority (jumhur) view where the schools differ, al-Qaradawi's
           gold nisab, and the AAOIFI standard for debts.
-    summary:
-      wealth: Zakatable wealth today
-      assets_minus_debts: "%{assets} counted assets − %{debts} deductible debts"
-      assets_minus_debts_and_negatives: "%{assets} counted assets − %{debts} deductible debts and negative balances"
-      nisab: "Nisab: %{value} (%{grams} g of gold)"
-      gold_price: "Gold: %{price} per gram, as of %{date}"
-      above_nisab: Above nisab
-      below_nisab: Below nisab, no zakat due
+    answer:
+      next:
+        one: "Your next zakat: %{amount} on %{date}, tomorrow."
+        other: "Your next zakat: %{amount} on %{date}, in %{count} days."
+      outstanding:
+        title: You have %{amount} of zakat left to pay
+        body: This is from the zakat that became due on your last zakat date. Record payments in a category named "Zakat" and they're subtracted here.
+      all_paid:
+        title: Your zakat is paid. Well done.
+        body: Your zakat year is running. Keep your records up to date and the amount below updates on its own.
+      in_hawl:
+        title: Your zakat year is running
+        body: Your wealth is above the nisab (%{nisab}). Zakat becomes due when a full year passes without dropping below it.
+      below_nisab:
+        title: No zakat is due right now
+        body: Your zakatable wealth is below the nisab (%{nisab}), the minimum amount before zakat applies.
+      no_gold_price:
+        title: We can't check the nisab yet
+        body: The gold price is unavailable right now. Try again later.
+    calculation:
+      title: How we got this number
+      counted: Counted
+      counted_hint:
+        one: from 1 account
+        other: from %{count} accounts
+      deducted: Debts
+      deducted_hint:
+        one: from 1 account
+        other: from %{count} accounts
+      wealth: Zakatable wealth
+      wealth_hint: what zakat is paid on
+      zakat: Zakat
+      zakat_hint: if wealth stays the same
+      nisab_label: Nisab
+      nisab_detail: "%{grams} g of gold at %{price}/g, %{date}"
+      above: Above nisab
+      below: Below nisab
       no_price: Gold price unavailable
-      hawl: Zakat year (hawl)
-      started: Started %{date}
-      due_on: Zakat due %{date}
+      receipts: "Plus %{amount} for repaid doubtful debts (see below)."
+      hawl_title: Your zakat year (hawl)
+      hawl_progress: "%{percent}% of the zakat year has passed"
+      started: Started
+      today: Today
+      due: Zakat due
       days_left:
         one: 1 day left
         other: "%{count} days left"
-      no_hawl: Your wealth is below nisab, so no zakat year is running. It starts on the first day your wealth reaches nisab.
-      last_reset: Your zakat year last restarted on %{date}, when your wealth fell below nisab.
-      projected: Expected zakat on your next zakat date
-      projected_formula: "%{rate} × %{wealth}, if your wealth stays at today's level"
-      receipts: Includes %{amount} on repaid doubtful debts.
-      last_due: "Zakat became due on %{date}: %{amount}"
-      last_due_detail: "On wealth of %{wealth} (nisab that day %{nisab})."
-      paid_in_advance: "%{amount} already paid in advance toward this."
-      outstanding: "Zakat still to pay: %{amount}"
-      outstanding_hint: Record payments in a category named "Zakat". See your zakat history below.
+      no_hawl: No zakat year is running. It starts on the first day your wealth reaches the nisab.
+      last_reset: Your zakat year last restarted on %{date}, when your wealth dropped below the nisab.
+    terms:
+      nisab: "The minimum wealth before zakat is due: the value of 85 g of gold, priced every day."
+      hawl: "A zakat year: %{days} days in which your wealth must stay at or above the nisab. One day below it and the year starts again."
+      wealth: Money and assets that zakat applies to, minus debts you can subtract. Your home, car and personal items are not included.
     history:
       title: Zakat history
-      subtitle: Each date zakat became due, and what you've paid. Payments are transactions in a category named "Zakat", applied to the oldest unpaid zakat first; payments made before a due date count toward it.
+      subtitle: Every date zakat became due and what you've paid. Payments are transactions in a "Zakat" category.
       tracked_from: Track payments from
       no_category: To track what you've paid, create a category named "Zakat" (or "زكاة") and assign your zakat payments to it.
       empty: Zakat hasn't become due yet. Your first zakat date appears here once a full zakat year above nisab completes.
@@ -83,7 +124,7 @@ en:
         not_tracked: Not tracked
     chart:
       title: Wealth against nisab
-      subtitle: Your net zakatable wealth each day for the last two zakat years, against the nisab on that day's gold price.
+      subtitle: Your zakatable wealth each day, against the nisab. A red dot is where your zakat year restarted, a green dot where zakat became due.
       wealth: Zakatable wealth
       nisab: Nisab
       reset: Zakat year restarted
@@ -91,7 +132,7 @@ en:
       aria: Chart of zakatable wealth against nisab over time
     monthly:
       title: Monthly breakdown
-      subtitle: An estimate of what you would owe if your zakat date fell at the end of each month (%{rate} of that day's wealth, when above nisab).
+      subtitle: What you'd owe if your zakat date were the end of each month (%{rate} of that day's wealth).
       month: Month
       wealth: Zakatable wealth
       nisab: Nisab
