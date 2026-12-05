@@ -3,8 +3,10 @@
 # deleted or imported (including in past months), so each calculation reflects
 # the latest records.
 class Zakat::Calculator
-  HISTORY_YEARS = 3
+  # COMEX gold futures (the nisab price source) start trading here.
+  GOLD_HISTORY_START = Date.new(2000, 9, 1)
   MONTHS_SHOWN = 12
+  CHART_YEARS = 2
 
   Line = Data.define(:account, :treatment, :source, :balance, :value, :counted, :notes)
   Receipt = Data.define(:receipt, :value, :zakat)
@@ -94,8 +96,14 @@ class Zakat::Calculator
       user.family.currency
     end
 
+    # The hawl chain can only be anchored at a reset, so the series starts at
+    # the user's first record (bounded by available gold prices), with at
+    # least the charted years.
     def start_date
-      @start_date ||= as_of - (HISTORY_YEARS * rules.hawl_days)
+      @start_date ||= begin
+        first_record = [ history_starts_on, accounts.map { |a| a.created_at.to_date }.min ].compact.min
+        [ [ first_record || as_of, as_of - CHART_YEARS * rules.hawl_days ].min, GOLD_HISTORY_START ].max
+      end
     end
 
     def dates
@@ -284,7 +292,7 @@ class Zakat::Calculator
     end
 
     def series_for_chart
-      chart_start = as_of - 2 * rules.hawl_days
+      chart_start = as_of - CHART_YEARS * rules.hawl_days
       wealth_series.select { |date, _| date >= chart_start }.map do |date, wealth|
         { date: date.iso8601, wealth: wealth.to_f.round(2), nisab: nisab_series[date]&.to_f&.round(2) }
       end
